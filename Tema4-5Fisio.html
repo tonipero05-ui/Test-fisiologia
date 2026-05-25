@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactiu: Tema 5-6 Endocrí, Renal i Cardiovascular</title>
+    <style>
+        :root {
+            --primary: #9b2c2c;
+            --primary-hover: #742a2a;
+            --bg: #f7fafc;
+            --card-bg: #ffffff;
+            --text: #2d3748;
+            --success: #48bb78;
+            --success-bg: #f0fff4;
+            --error: #f56565;
+            --error-bg: #fff5f5;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+            color: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        header h1 {
+            margin: 0 0 10px 0;
+            font-size: 2rem;
+        }
+
+        .score-board {
+            position: sticky;
+            top: 10px;
+            z-index: 100;
+            background: var(--card-bg);
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            border: 1px solid var(--border);
+        }
+
+        .score-box {
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .score-box span {
+            color: var(--primary);
+            font-size: 1.3rem;
+        }
+
+        .btn-reset {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+
+        .btn-reset:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .question-card {
+            background: var(--card-bg);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border: 1px solid var(--border);
+        }
+
+        .question-text {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .options-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .option-item {
+            margin-bottom: 10px;
+        }
+
+        .option-btn {
+            width: 100%;
+            text-align: left;
+            padding: 12px 15px;
+            background-color: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+
+        .option-btn:hover:not([disabled]) {
+            background-color: #edf2f7;
+            border-color: #cbd5e0;
+        }
+
+        .option-btn.correct {
+            background-color: var(--success-bg) !important;
+            border-color: var(--success) !important;
+            color: #22543d !important;
+            font-weight: bold;
+        }
+
+        .option-btn.incorrect {
+            background-color: var(--error-bg) !important;
+            border-color: var(--error) !important;
+            color: #742a2a !important;
+        }
+
+        .option-btn[disabled] {
+            cursor: not-allowed;
+            opacity: 0.8;
+        }
+
+        .feedback-message {
+            margin-top: 12px;
+            padding: 10px 15px;
+            border-radius: 6px;
+            font-weight: bold;
+            display: none;
+        }
+
+        .feedback-message.correct-msg {
+            background-color: var(--success-bg);
+            color: #22543d;
+            border-left: 4px solid var(--success);
+        }
+
+        .feedback-message.incorrect-msg {
+            background-color: var(--error-bg);
+            color: #742a2a;
+            border-left: 4px solid var(--error);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Tema 5-6: Fisiologia Endocrina, Renal i Cardiovascular</h1>
+        <p>Formulari interactiu d'autoavaluació per a l'examen</p>
+    </header>
+
+    <div class="score-board">
+        <div class="score-box">
+            Preguntes contestades: <span id="answered-count">0</span> / <span id="total-count">0</span>
+        </div>
+        <div class="score-box">
+            Puntuació: <span id="score">0</span> (<span id="percentage">0</span>%)
+        </div>
+        <button class="btn-reset" onclick="resetQuiz()">Reiniciar Test</button>
+    </div>
+
+    <div id="quiz-container"></div>
+</div>
+
+<script>
+    const questions = [
+        {
+            q: "La resposta de l'organisme a l’exercici està controlada de forma conjunta pel sistema nerviós i el sistema endocrí.",
+            options: ["Veritat", "Fals"],
+            correct: 0
+        },
+        {
+            q: "El glucagó augmenta, mentre que la insulina disminueix (no augmenta) després d'un esforç poc intens i de llarga durada.",
+            options: ["Veritat", "Fals"],
+            correct: 0
+        },
+        {
+            q: "Les catecolamines (adrenalina i noradrenalina) són segregades pel pàncrees.",
+            options: ["Veritat", "Fals"],
+            correct: 1
+        },
+        {
+            q: "En una situació d'acidosi (pH < 7,31), el ronyó respon augmentant la reabsorció de bicarbonat i disminuint la secreció d'ions H+.",
+            options: ["Veritat", "Fals"],
+            correct: 1
+        },
+        {
+            q: "En el ronyó, l’aldosterona primer afavoreix l'absorció d'aigua i, com a conseqüència passiva, la de sodi.",
+            options: ["Veritat", "Fals"],
+            correct: 1
+        },
+        {
+            q: "Tant el glucagó com la insulina augmenten de forma neta en sang després d'un exercici molt curt i intens.",
+            options: ["Veritat", "Fals"],
+            correct: 0
+        },
+        {
+            q: "En la resposta d'algunes hormones (peptídiques), el calci intracel·lular és considerat un 2n missatger.",
+            options: ["Veritat", "Fals"],
+            correct: 0
+        },
+        {
+            q: "La disminució del volum plasmàtic (hipovolèmia) és un dels senyals centrals per activar la sensació de set.",
+            options: ["Veritat", "Fals"],
+            correct: 0
+        },
+        {
+            q: "El múscul esquelètic és un òrgan diana principal per a l'acció directa del glucagó.",
+            options: ["Veritat", "Fals"],
+            correct: 1
+        },
+        {
+            q: "La baixada de pH a l'organisme deguda a l’increment d’àcid làctic es pot compensar de forma immediata amb el sistema de bicarbonat.",
+            options: ["Veritat", "Fals"],
+            correct: 0
+        },
+        {
+            q: "El pH de la sang es controla a mig/llarg termini per l'acció química de substàncies tamponadores fixes (proteïnes, fosfats).",
+            options: ["Veritat", "Fals"],
+            correct: 1
+        },
+        {
+            q: "A la càpsula de Bowman del ronyó es produeix la filtració de la sang per formar el filtrat glomerular.",
+            options: ["Veritat", "Fals"],
+            correct: 0
+        },
+        {
+            q: "Una de les funcions homeostàtiques essencials del ronyó és el de mantenir l'equilibri àcid-base a llarg termini.",
+            options: ["Veritat", "Fals"],
+            correct: 0
+        },
+        {
+            q: "Quan fem exercici físic, el flux sanguini renal (renal flow) augmenta per a filtrar més ràpid.",
+            options: ["Veritat", "Fals"],
+            correct: 1
+        },
+        {
+            q: "L’organisme, a través del metabolisme cel·lular habitual, forma de manera natural més bases que àcids.",
+            options: ["Veritat", "Fals"],
+            correct: 1
+        },
+        {
+            q: "L’adrenalina activa la producció d'insulina i disminueix la del glucagó.",
+            options: ["Veritat", "Fals"],
+            correct: 1
+        },
+        {
+            q: "El sistema renina-angiotensina estimula l’alliberació de l'hormona antidiürètica (ADH) per part de la neurohipòfisi.",
+            options: ["Veritat", "Fals"],
+            correct: 0
+        },
+        {
+            q: "La insulina i el glucagó són hormones metabòliques antagòniques.",
+            options: ["Veritat", "Fals"],
+            correct: 0
+        },
+        {
+            q: "La insulina activa la glucòlisi en el fetge i en el múscul.",
+            options: ["Veritat", "Fals"],
+            correct: 0
+        },
+        {
+            q: "Les hormones esteroides (liposolubles) no poden travessar la membrana cel·lular per si mateixes.",
+            options: ["Veritat", "Fals"],
+            correct: 1
+        },
+        {
+            q: "El glucagó activa la degradació del glicogen (glicogenòlisi) tant al fetge com al múscul esquelètic de forma directa.",
+            options: ["Veritat", "Fals"],
+            correct: 1
+        },
+        {
+            q: "Les hormones peptídiques poden travessar directament la membrana cel·lular per difusió passiva.",
+            options: ["Veritat", "Fals"],
+            correct: 1
+        },
+        {
+            q: "La concentració elevada de sodi i la hiperosmolalitat en sang estimulen la glàndula pituïtària (hipòfisi) en el procés de deshidratació.",
+            options: ["Veritat", "Fals"],
+            correct: 0
+        },
+        {
+            q: "A la nansa de Henle ascendent de la nefrona es secreta de forma activa sodi cap a la llum del túbul.",
+            options: ["Veritat", "Fals"],
+            correct: 1
+        },
+        {
+            q: "L'adrenalina és una hormona liposoluble (esteroidea).",
+            options: ["Veritat", "Fals"],
+            correct: 1
+        },
+        {
+            q: "A la nansa de Henle descendent es reabsorbeix aigua de forma passiva.",
+            options: ["Veritat", "Fals"],
+            correct: 0
+        },
+        {
+            q: "L’adrenalina afavoreix la lipòlisi i la sortida d’àcids grassos des del teixit adipós durant l'exercici.",
+            options: ["Veritat", "Fals"],
+            correct: 0
+        },
+        {
+            q: "El múscul esquelètic és un òrgan diana directe per a l'acció de l'adrenalina.",
+            options: ["Veritat", "Fals"],
+            correct: 0
+        },
+        {
+            q: "En el túbul contornejat distal de la nefrona, la reabsorció final d'aigua depèn estretament de les necessitats d'hidratació de l'organisme (via ADH).",
+            options: ["Veritat", "Fals"],
+            correct: 0
+        },
+        {
+            q: "En una situació d'alcalosi (pH > 7,4), el ronyó respon disminuint la reabsorció de bicarbonat i augmentant la secreció d'ions H+.",
+            options: ["Veritat", "Fals"],
+            correct: 1
+        },
+        {
+            q: "De les catecolamines sabem que el seu augment plasmàtic és molt més dependent de la durada que de la intensitat de l'exercici.",
+            options: ["Veritat", "Fals"],
+            correct: 1
+        },
+        {
+            q: "La renina és un enzim renal que activa l’angiotensinogen sanguini transformant-lo en angiotensina I.",
+            options: ["Veritat", "Fals"],
+            correct: 0
+        },
+        {
+            q: "El pH de la sang es controla a curt termini/immediat per l’alliberació o retenció de diòxid de carboni (CO2) mitjançant la funció respiratòria.",
+            options: ["Veritat", "Fals"],
+            correct: 0
+        },
+        {
+            q: "De les catecolamines sabem que la hipòxia (falta d'oxigen) fa disminuir la seva concentració plasmàtica.",
+            options: ["Veritat", "Fals"],
+            correct: 1
+        },
+        {
+            q: "Si durant un exercici de llarga durada ens deshidratem severament i l’hematòcrit puja fins al 60%, quina és la conseqüència?",
+            options: [
+                "Augmenta la capacitat de fer l’exercici degut a un major retorn de la sang venosa.",
+                "Augmenta la capacitat de fer l’exercici degut a una major concentració de glòbuls vermells.",
+                "Augmenta la capacitat de fer l’exercici degut a una major viscositat de la sang.",
+                "Disminueix la capacitat de fer l’exercici degut a un menor flux sanguini (per excés de viscositat)."
+            ],
+            correct: 3
+        },
+        {
+            q: "Quin dels següents paràmetres cardiovasculars és un senyal adaptatiu d’una bona capacitat de resistència aeròbica?",
+            options: [
+                "Valors més alts de la freqüència cardíaca màxima absoluta.",
+                "Valors més baixos de la freqüència cardíaca per a fer un mateix exercici submàxim.",
+                "Valors més alts de pressió sanguínia en un exercici submàxim.",
+                "Valors més baixos de VMC en un exercici submàxim."
+            ],
+            correct: 1
+        },
+        {
+            q: "En un exercici de llarga durada de tipus dinàmic (com córrer), les resistències perifèriques totals del sistema circulatori:",
+            options: [
+                "Incrementen moltíssim.",
+                "Disminueixen (per vasodilatació local als músculs actius).",
+                "Incrementen lleugerament.",
+                "Es mantenen absolutament constants."
+            ],
+            correct: 1
+        },
+        {
+            q: "Quina d’aquestes respostes adaptatives cròniques a l’entrenament aeròbic NO es dóna a l'organisme:",
+            options: [
+                "L’hematòcrit disminueix de forma relativa (anèmia del corredor/per hemodilució).",
+                "Incrementa la producció total de glòbuls vermells.",
+                "L’hematòcrit incrementa de forma absoluta sobrepassant els límits segurs.",
+                "Augmenta de forma molt significativa el volum plasmàtic d'aigua."
+            ],
+            correct: 2
+        },
+        {
+            q: "Durant la fase de sístole ventricular mecànica del cor:",
+            options: [
+                "Primer es contrau completament la part esquerra del cor i després la dreta.",
+                "Els dos ventricles es contrauen pràcticament de manera simultània.",
+                "El ventricle esquerre es contrau notablement una mica abans del dret.",
+                "El ventricle dret es contrau notablement abans de l’esquerre."
+            ],
+            correct: 1
+        },
+        {
+            q: "Respecte a la pressió sanguínia en repòs o esforç submàxim després d’un bon període d’entrenament de resistència:",
+            options: [
+                "La pressió sistòlica augmenta i la diastòlica disminueix.",
+                "La pressió sistòlica i diastòlica s’incrementen alhora.",
+                "La pressió sistòlica disminueix i la diastòlica augmenta.",
+                "Tant la pressió sistòlica com la diastòlica tendeixen a disminuir o mantenir-se més baixes."
+            ],
+            correct: 3
+        },
+        {
+            q: "El sistema nerviós simpàtic participa activament en la regulació vascular realitzant:",
+            options: [
+                "Vasodilatació general de les venes i la inactivation del nodul sinusal del cor.",
+                "Vasoconstricció venosa (afavorint el retorn venós) i provoca l’increment de la freqüència cardíaca.",
+                "Vasoconstricció de les venes i la disminució immediata de la freqüència cardíaca.",
+                "Vasodilatació de les venes i un augment en la força de contracció del cor."
+            ],
+            correct: 1
+        },
+        {
+            q: "Segons el principi o equació de Fick, quins factors determinen les limitacions perifèriques purament musculars del consum d’O2 (VO2)?",
+            options: [
+                "La diferència arteriovenosa d’O2 (capacitat d'extracció del múscul).",
+                "El volum sistòlic del cor.",
+                "El cabal cardíac total (Q).",
+                "La diferència alvèol-capil·lar pulmonar d’O2."
+            ],
+            correct: 0
+        },
+        {
+            q: "Les variacions a l'alça del volum sistòlic provocades per l’entrenament de resistència:",
+            options: [
+                "No es manifesten en el repòs, però sí en exercicis submàxims i en els màxims.",
+                "Es manifesten en el repòs i en exercicis submàxims, però no en els exercicis màxims.",
+                "Es manifesten clarament en el repòs, en exercicis submàxims i en exercicis màxims.",
+                "Es manifesten en el repòs i en exercicis màxims, fer exercicis submàxims no."
+            ],
+            correct: 2
+        },
+        {
+            q: "A una freqüència cardíaca inicial d'uns 120 batecs/minut durant l'inici d'un esforç:",
+            options: [
+                "El sistema nerviós simpàtic està actuant ja al seu màxim absolut.",
+                "L’acetilcolina està estimulant directament el cor.",
+                "Es dona principalment per la retirada del to parasimpàtic (vagal) i inici de l'estímul simpàtic/adrenalina.",
+                "El sistema nerviós parasimpàtic està actuant al seu màxim."
+            ],
+            correct: 2
+        },
+        {
+            q: "En el fenomen conegut com a drift cardiovascular (exercici prolongat en calor):",
+            options: [
+                "El volum sistòlic disminueix progressivament i la freqüència cardíaca augmenta compensatòriament.",
+                "El volum sistòlic i la freqüència cardíaca disminueixen a la vegada.",
+                "El volum sistòlic i la freqüència cardíaca augmenten alhora.",
+                "El volum sistòlic augmenta i la freqüència cardíaca disminueix de forma lineal."
+            ],
+            correct: 0
+        },
+        {
+            q: "En un Electrocardiograma (ECG), el complex d'ones QRS es correspon a nivell mecànic i elèctric amb:",
+            options: [
+                "La despolarització ventricular (inici de la sístole ventricular).",
+                "La repolarització ventricular activa.",
+                "La despolarització de les dues aurícules.",
+                "La repolarització de les aurícules."
+            ],
+            correct: 0
+        },
+        {
+            q: "Indica quin esdeveniment mecànic obre pas a la sístole ventricular al cor:",
+            options: [
+                "Quan es tanca la vàlvula mitral (i tricúspide) i s’obre la vàlvula aòrtica (i pulmonar).",
+                "Quan es tanquen alhora la vàlvula mitral i la vàlvula aòrtica de forma fixa.",
+                "Quan s’obren de cop la vàlvula mitral i la vàlvula aòrtica.",
+                "Quan s’obre la vàlvula mitral i es tanca la vàlvula aòrtica."
+            ],
+            correct: 0
+        },
+        {
+            q: "Indica la resposta correcta sobre l'estructura anatòmica i funcional de vasos i pressions:",
+            options: [
+                "Les artèries tenen la túnica mitjana muscular més prima que les venes.",
+                "Tant les venes com les artèries disposen d'una capa de teixit de múscul llis.",
+                "La circulació sanguínia macroscòpica és més lenta a les venes grans que als capil·lars.",
+                "La pressió sanguínia mitjana és exactament la mateixa en la circulació pulmonar que en la sistèmica."
+            ],
+            correct: 1
+        },
+        {
+            q: "En el control intrínsec/extrínsec de l’activitat del cor:",
+            options: [
+                "El sistema simpàtic activa i accelera el cor mitjançant l'alliberació de noradrenalina/adrenalina.",
+                "El sistema parasimpàtic activa les cavitats mitjançant l’acetilcolina.",
+                "El sistema simpàtic inactiva el batec de forma contundent.",
+                "El sistema parasimpàtic accelera el cor mitjançant l'adrenalina."
+            ],
+            correct: 0
+        },
+        {
+            q: "Amb la funció renal i el filtrat de la nefrona eliminem normalment per l'orina:",
+            options: [
+                "Urea i àcid úric producte del catabolisme, però en condicions de salut no eliminem glucosa.",
+                "Urea, àcid úric i grans quantitats de glucosa en condicions normals.",
+                "Exclusivament aigua destil·lada sense cap tipus de tòxic o ió.",
+                "Únicament glòbuls vermells vells."
+            ],
+            correct: 0
+        },
+        {
+            q: "La redistribució massiva del flux de sang cap al múscul durant l’exercici s'aconsegueix gràcies a:",
+            options: [
+                "Una vasoconstricció generalitzada als teixits actius que treballen.",
+                "Una vasoconstricció selectiva en els teixits esplàcnics i inactius (fetge, ronyons, sistema digestiu) juntament amb vasodilatació local al múscul.",
+                "Una vasodilatació sistèmica completa en tots els teixits inactius del cos.",
+                "Un bloqueig total del cor."
+            ],
+            correct: 1
+        },
+        {
+            q: "Referent als valors de l’hematòcrit (percentatge de cèl·lules en sang) sabem que:",
+            options: [
+                "És un valor matemàtic absolutament constant, no modificable per cap condició.",
+                "En les fases inicials d’un període d’entrenament de resistència pot disminuir de forma relativa per augment del plasma (hemodilució).",
+                "Valors propers al 55-60% de forma natural són totalment habituals en esportistes sans.",
+                "Durant l'exercici agut sempre disminueix de forma immediata."
+            ],
+            correct: 1
+        },
+        {
+            q: "El flux sanguini local d'un teixit ve regulat intrínsecament per:",
+            options: [
+                "No està regulat de cap manera a nivell local.",
+                "Ve regulat exclusivament per mecanismes mecànics externs.",
+                "Mecanismes de tipus metabòlic, miogènic i endotelial que provoquen vasoconstricció o vasodilatació local.",
+                "L'acció única de la insulina circulant."
+            ],
+            correct: 2
+        },
+        {
+            q: "El consum màxim d’oxigen (VO2max) segons Fick és igual a la fórmula lineal:",
+            options: [
+                "Volum Minut Cardíac (VMC o Q) x màxima diferència arteriovenosa d’oxigen.",
+                "Fc màx x màxim volum sistòlic aïllat.",
+                "Fc màx x màxima diferència arteriovenosa d’oxigen.",
+                "VMC x màxim volum sistòlic."
+            ],
+            correct: 0
+        },
+        {
+            q: "Durant un exercici d’intensitat progressiva, què diferencia una persona entrenada d'una sedentària?",
+            options: [
+                "L’augment de la freqüència cardíaca a intensitats submàximes és molt més pronunciat i ràpid en una persona sedentària.",
+                "L’augment de la freqüència cardíaca és molt més pronunciat en una persona entrenada.",
+                "La persona sedentària manté una freqüència cardíaca més baixa a qualsevol intensitat submàxima.",
+                "Cap és correcta."
+            ],
+            correct: 0
+        },
+        {
+            q: "Quin d’aquests paràmetres de la mecànica circulatòria incrementa de forma pràcticament proporcional i lineal amb la intensitat de l’exercici?",
+            options: [
+                "La pressió arterial diastòlica.",
+                "El contingut total d’oxigen de la sang arterial.",
+                "La pressió arterial sistòlica (juntament amb el Cabal Cardíac).",
+                "El contingut d’oxigen venós global."
+            ],
+            correct: 2
+        },
+        {
+            q: "El percentatge mitjà de plasma (part líquida) respecte al volum total de la sang és d'aproximadament el:",
+            options: ["25%", "40%", "55%", "70%"],
+            correct: 2
+        },
+        {
+            q: "El glucagó és una hormona d'estructura química de tipus:",
+            options: [
+                "Una hormona lipídica esteroidea.",
+                "Una hormona peptídica (feta de cadena d'aminoàcids).",
+                "Un àcid grassos lliure.",
+                "Un nucleòtid d'alta energia."
+            ],
+            correct: 1
+        },
+        {
+            q: "Degut a les adaptacions cròniques de l’entrenament de força de caràcter sobrecàrrega de pressió, el cor pateix un:",
+            options: [
+                "Engrandiment o hipertròfia de tipus concèntric (augment del gruix de la paret sense gran augment de la cavitat).",
+                "Engrandiment o hipertròfia de tipus excèntric (augment de la cavitat ventricular).",
+                "Aprimament sever de les parets del ventricle esquerre.",
+                "Cap resposta és correcta."
+            ],
+            correct: 0
+        },
+        {
+            q: "Quina d’aquestes afirmacions NO és certa sobre el Volum Minut Cardíac (VMC o Cabal Cardíac Q)?",
+            options: [
+                "És el producte de la freqüència cardíaca pel volum sistòlic (Q = FC x VS).",
+                "Disminueix obligatòriament a mida que incrementa la diferència arteriovenosa d’oxigen.",
+                "Incrementa de forma pràcticament lineal amb la intensitat de l’exercici.",
+                "És el principal factor limitant central del consum màxim d’oxigen (VO2max)."
+            ],
+            correct: 1
+        },
+        {
+            q: "La nefrona és la unitat funcional i anatòmica bàsica del ronyó.",
+            options: ["Veritat", "Fals"],
+            correct: 0
+        },
+        {
+            q: "El cortisol és una hormona glucocorticoide que activa la lipòlisi i la sortida d’àcids grassos del teixit adipós.",
+            options: ["Veritat", "Fals"],
+            correct: 0
+        },
+        {
+            q: "Durant l’exercici, l’adrenalina juga un paper important en tots els mecanismes reguladors del flux excepte en la:",
+            options: [
+                "Regulació extrínseca de tipus endocrí del flux sanguini.",
+                "Regulació extrínseca de tipus neural del flux sanguini.",
+                "Regulació de tipus intrínsec o autoregulació metabòlica local del flux sanguini.",
+                "Regulació general del cor."
+            ],
+            correct: 2
+        },
+        {
+            q: "Indica quina afirmació descriu correctament els canvis adaptatius del Volum Minut Cardíac (VMC) en resposta a un entrenament de resistència:",
+            options: [
+                "El VMC augmenta significativament en el repòs absolut.",
+                "El VMC és marcadament més baix en un exercici de tipus submàxim.",
+                "El VMC màxim augmenta de forma molt notable en un exercici d'intensitat màxima.",
+                "El VMC no es modifica sota cap condició d'esforç."
+            ],
+            correct: 2
+        },
+        {
+            q: "Indica quina d'aquestes cèl·lules té un paper directe de control local secretant òxid nítric per a provocar vasodilatació:",
+            options: [
+                "Control endotelial del flux sanguini (les cèl·lules de l'endoteli vascular).",
+                "Control miogènic pur del flux sanguini.",
+                "Control de tipus neuronal simpàtic del flux sanguini.",
+                "Control metabòlic d'ions H+."
+            ],
+            correct: 0
+        },
+        {
+            q: "Quina de les següents opcions NO és un mecanisme associat que incrementi el volum sistòlic després d’un entrenament de resistència?",
+            options: [
+                "Increment de la cavitat i el volum del ventricle esquerre (hipertròfia excèntrica).",
+                "Increment del temps de precàrrega per bradicàrdia.",
+                "Increment de la freqüència cardíaca (FC) tant en el repòs com en un exercici submàxim.",
+                "Increment del volum plasmàtic total (major retorn venós)."
+            ],
+            correct: 2
+        },
+        {
+            q: "Marca l'afirmació correcta respecte a la dinàmica de fluids i pressions en el sistema:",
+            options: [
+                "L’hematòcrit és igual a: sang / volum corpuscular x 100 de forma exacta.",
+                "Les artèries en situació de repòs acumulen les 2/3 parts del volum de la sang.",
+                "Durant les contraccions de tipus dinàmic, les resistències perifèriques totals disminueixen.",
+                "El VMC afecta especialment a la pressió diastòlica i les resistències a la pressió sistòlica."
+            ],
+            correct: 2
+        },
+        {
+            q: "En un electrocardiograma (ECG), el segment o línia ST és clau per veure l'estat del miocardi i es correspon amb:",
+            options: [
+                "El final de la despolarització ventricular i l'inici de la repolarització ventricular.",
+                "La despolarització de les dues aurícules de forma neta.",
+                "La repolarització de les aurícules.",
+                "El pic màxim de pressió arterial sistòlica."
+            ],
+            correct: 0
+        }
+    ];
+
+    let score = 0;
+    let answeredCount = 0;
+    let userAnswers = new Array(questions.length).fill(null);
+
+    function initQuiz() {
+        const container = document.getElementById('quiz-container');
+        document.getElementById('total-count').innerText = questions.length;
+        container.innerHTML = '';
+
+        questions.forEach((qData, qIndex) => {
+            const card = document.createElement('div');
+            card.className = 'question-card';
+            card.id = `q-card-${qIndex}`;
+
+            const qText = document.createElement('div');
+            qText.className = 'question-text';
+            qText.innerText = `${qIndex + 1}. ${qData.q}`;
+            card.appendChild(qText);
+
+            const optionsList = document.createElement('ul');
+            optionsList.className = 'options-list';
+
+            qData.options.forEach((option, oIndex) => {
+                const li = document.createElement('li');
+                li.className = 'option-item';
+
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.id = `btn-${qIndex}-${oIndex}`;
+                btn.innerText = option;
+                btn.onclick = () => checkAnswer(qIndex, oIndex);
+
+                li.appendChild(btn);
+                optionsList.appendChild(li);
+            });
+
+            card.appendChild(optionsList);
+
+            const feedback = document.createElement('div');
+            feedback.className = 'feedback-message';
+            feedback.id = `feedback-${qIndex}`;
+            card.appendChild(feedback);
+
+            container.appendChild(card);
+        });
+    }
+
+    function checkAnswer(qIndex, selectedIndex) {
+        if (userAnswers[qIndex] !== null) return;
+
+        userAnswers[qIndex] = selectedIndex;
+        answeredCount++;
+
+        const qData = questions[qIndex];
+        const isCorrect = selectedIndex === qData.correct;
+        
+        qData.options.forEach((_, oIndex) => {
+            document.getElementById(`btn-${qIndex}-${oIndex}`).disabled = true;
+        });
+
+        const selectedBtn = document.getElementById(`btn-${qIndex}-${selectedIndex}`);
+        const correctBtn = document.getElementById(`btn-${qIndex}-${qData.correct}`);
+        const feedbackEl = document.getElementById(`feedback-${qIndex}`);
+
+        if (isCorrect) {
+            score++;
+            selectedBtn.classList.add('correct');
+            feedbackEl.innerText = "¡Correcte! Resposta encertada.";
+            feedbackEl.className = "feedback-message correct-msg";
+        } else {
+            selectedBtn.classList.add('incorrect');
+            correctBtn.classList.add('correct');
+            feedbackEl.innerText = `Incorrecte. La resposta correcta és: "${qData.options[qData.correct]}"`;
+            feedbackEl.className = "feedback-message incorrect-msg";
+        }
+
+        feedbackEl.style.display = "block";
+        updateScoreBoard();
+    }
+
+    function updateScoreBoard() {
+        document.getElementById('answered-count').innerText = answeredCount;
+        document.getElementById('score').innerText = score;
+        const percentage = Math.round((score / questions.length) * 100);
+        document.getElementById('percentage').innerText = percentage;
+    }
+
+    function resetQuiz() {
+        score = 0;
+        answeredCount = 0;
+        userAnswers = new Array(questions.length).fill(null);
+        updateScoreBoard();
+        initQuiz();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    window.onload = initQuiz;
+</script>
+
+</body>
+</html>

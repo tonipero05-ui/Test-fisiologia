@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactiu: Tema 1-2 Fisiologia de l'Exercici</title>
+    <style>
+        :root {
+            --primary: #2b6cb0;
+            --primary-hover: #2c5282;
+            --bg: #f7fafc;
+            --card-bg: #ffffff;
+            --text: #2d3748;
+            --success: #48bb78;
+            --success-bg: #f0fff4;
+            --error: #f56565;
+            --error-bg: #fff5f5;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+            color: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        header h1 {
+            margin: 0 0 10px 0;
+            font-size: 2rem;
+        }
+
+        .score-board {
+            position: sticky;
+            top: 10px;
+            z-index: 100;
+            background: var(--card-bg);
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            border: 1px solid var(--border);
+        }
+
+        .score-box {
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .score-box span {
+            color: var(--primary);
+            font-size: 1.3rem;
+        }
+
+        .btn-reset {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 6px;
+            transition: background 0.2s;
+        }
+
+        .btn-reset:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .question-card {
+            background: var(--card-bg);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border: 1px solid var(--border);
+            transition: transform 0.2s;
+        }
+
+        .question-text {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .options-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .option-item {
+            margin-bottom: 10px;
+        }
+
+        .option-btn {
+            width: 100%;
+            text-align: left;
+            padding: 12px 15px;
+            background-color: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+
+        .option-btn:hover:not([disabled]) {
+            background-color: #edf2f7;
+            border-color: #cbd5e0;
+        }
+
+        /* Classes per feedback immediat */
+        .option-btn.correct {
+            background-color: var(--success-bg) !important;
+            border-color: var(--success) !important;
+            color: #22543d !important;
+            font-weight: bold;
+        }
+
+        .option-btn.incorrect {
+            background-color: var(--error-bg) !important;
+            border-color: var(--error) !important;
+            color: #742a2a !important;
+        }
+
+        .option-btn[disabled] {
+            cursor: not-allowed;
+            opacity: 0.8;
+        }
+
+        .feedback-message {
+            margin-top: 12px;
+            padding: 10px 15px;
+            border-radius: 6px;
+            font-weight: bold;
+            display: none;
+        }
+
+        .feedback-message.correct-msg {
+            background-color: var(--success-bg);
+            color: #22543d;
+            border-left: 4px solid var(--success);
+        }
+
+        .feedback-message.incorrect-msg {
+            background-color: var(--error-bg);
+            color: #742a2a;
+            border-left: 4px solid var(--error);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Tema 1-2: Fisiologia de l'Exercici</h1>
+        <p>Formulari interactiu amb correcció immediata</p>
+    </header>
+
+    <div class="score-board">
+        <div class="score-box">
+            Preguntes contestades: <span id="answered-count">0</span> / <span id="total-count">0</span>
+        </div>
+        <div class="score-box">
+            Puntuació: <span id="score">0</span> (<span id="percentage">0</span>%)
+        </div>
+        <button class="btn-reset" onclick="resetQuiz()">Reiniciar Test</button>
+    </div>
+
+    <div id="quiz-container"></div>
+</div>
+
+<script>
+    // Banc de preguntes desduplicat i corregit de forma òptima
+    const questions = [
+        {
+            q: "Indica la resposta correcta sobre el múscul de velocistes i corredors de fons:",
+            options: [
+                "En el múscul d'un corredor de llarga distància hi haurà més carnosina que en el múscul d'un velocista",
+                "La capacitat de tamponament del múscul d'un velocista és més alta que la del múscul d'un ultramaratonià",
+                "En el múscul d'un velocista trobem més quantitat de mitocondris que en el múscul d'un ultramaratonià",
+                "Cap és correcte"
+            ],
+            correct: 1
+        },
+        {
+            q: "A partir de la glucosa amb presència o absència d'oxigen sabem que:",
+            options: [
+                "La glucosa amb presència d’oxigen es transforma en dos molècules de lactat.",
+                "La glucosa amb absència d’oxigen es poden obtenir 4 ATP net.",
+                "La glucosa amb absència d’oxigen es transforma en dos molècules de piruvat directament com a producte final.",
+                "La glucosa amb presència d’oxigen es poden obtenir 36-38 ATP."
+            ],
+            correct: 3
+        },
+        {
+            q: "El múscul incrementa la captació de glucosa després de l'exercici...",
+            options: [
+                "Perquè s’incrementen el número de transportadors Glu T4 a la membrana.",
+                "Perquè s’incrementen el número de transportadors Glu T1 a la membrana.",
+                "Perquè s’incrementen el número de transportadors Glu T1 i Glu T4 a la membrana.",
+                "Perquè s’incrementen el número de transportadors Glu T4 i disminueixen els Glu T1."
+            ],
+            correct: 0
+        },
+        {
+            q: "El medi intern...",
+            options: [
+                "Correspon al medi de l'entorn de les cèl·lules i té una concentració baixa de sodi.",
+                "Correspon al medi de l'entorn de les cèl·lules i té una concentració alta de sodi.",
+                "Correspon al medi intracel·lular de les cèl·lules i té una concentració alta en sodi."
+            ],
+            correct: 1
+        },
+        {
+            q: "De la creatina fosfat (CP) sabem que...",
+            options: [
+                "Dóna energia per esforços de 3-4 minuts.",
+                "Es recupera en 3-4 minuts després de ser utilitzada.",
+                "Sempre s'utilitza a l’inici d’un exercici de llarga durada de forma exclusiva.",
+                "Dóna energia directa per formar dos ATP de cop per cada molècula."
+            ],
+            correct: 1
+        },
+        {
+            q: "Indica quina afirmació és correcta sobre els substrats energètics:",
+            options: [
+                "La glicòlisi anaeròbica produeix molta energia total i de forma molt ràpida.",
+                "Els substrats que donen més energia total, però més lentament, són els àcids grassos.",
+                "La glicòlisi aeròbica produeix poca energia i de forma ràpida.",
+                "La CP és el substrat que dóna més energia total i de forma més ràpida."
+            ],
+            correct: 1
+        },
+        {
+            q: "L’entrenament de velocitat en un atleta com a resposta adaptativa fa que...",
+            options: [
+                "En un exercici submàxim produeixi més lactat que en una persona sedentària.",
+                "En un exercici submàxim produeixi igual quantitat de lactat que en una persona sedentària.",
+                "En un exercici supramàxim produeixi igual lactat que en una persona sedentària.",
+                "En un exercici supramàxim produeixi més lactat que una persona sedentària per major capacitat anaeròbica."
+            ],
+            correct: 3
+        },
+        {
+            q: "Assenyala l'afirmació correcta sobre les proteïnes i lípids:",
+            options: [
+                "Amb les proteïnes podem obtenir energia i/o glucosa i greixos.",
+                "Les proteïnes són igual d’energètiques que els greixos per gram.",
+                "Els lípids són menys energètics que els hidrats de carboni.",
+                "Les proteïnes són el principal substrat energètic del múscul."
+            ],
+            correct: 0
+        },
+        {
+            q: "Indica la resposta correcta sobre el metabolisme:",
+            options: [
+                "L'anabolisme és un procés convergent.",
+                "El catabolisme és un procés convergent.",
+                "L’energia produïda a l’anabolisme és utilitzada en el catabolisme.",
+                "Totes són correctes."
+            ],
+            correct: 1
+        },
+        {
+            q: "Amb un entrenament de força-velocitat...",
+            options: [
+                "La velocitat d'obtenció d'energia no es modifica amb l'entrenament.",
+                "La quantitat total d’ATP i de Creatina fosfat augmenten perquè augmenta la seva concentració molar interna.",
+                "La quantitat total d’ATP i de Creatina fosfat augmenten en el total del múscul, ja que augmenta la massa muscular.",
+                "Les adaptacions són independents dels músculs que intervenen en l'exercici."
+            ],
+            correct: 2
+        },
+        {
+            q: "La producció d’energia és...",
+            options: [
+                "Més alta amb 1 gram d’àcids grassos que amb 1 gram de glucosa, però més lenta.",
+                "Més baixa amb 1 gram d’àcids grassos que amb 1 gram de glucosa, però més ràpida.",
+                "Més alta amb 1 gram d’àcids grassos que amb 1 gram de glucosa, però més ràpida.",
+                "Més baixa amb 1 gram d’àcids grassos que amb 1 gram de glucosa, però més lenta."
+            ],
+            correct: 0
+        },
+        {
+            q: "Amb l'entrenament de resistència...",
+            options: [
+                "Tot i que el número de mitocondris augmenta, el consum d’oxigen màxim no varia.",
+                "La disponibilitat d’AG musculars es manté igual.",
+                "Durant l'exercici disminueix la utilització de glicogen muscular i glucosa sanguínia a intensitats submàximes, i augmenta l’utilització de greixos.",
+                "Els nivells de glicogen augmenten més del 50%."
+            ],
+            correct: 2
+        },
+        {
+            q: "Indica la resposta correcta sobre l'homeòstasi:",
+            options: [
+                "L’organisme davant de l’exercici intenta mantenir la seva homeòstasi.",
+                "L’homeòstasi és el manteniment de les condicions constants del medi intern.",
+                "En el procés del manteniment de l'homeòstasi del cos humà intervenen tots els òrgans.",
+                "Totes són correctes."
+            ],
+            correct: 3
+        },
+        {
+            q: "El catabolisme se sol caracteritzar per tenir tres fases on:",
+            options: [
+                "A la primera fase es gasta energia necessàriament.",
+                "A les dues primeres es degrada i es prepara el substrat i a la tercera (cicle de Krebs i cadena respiratòria) s’obté la major part de l'energia.",
+                "A les tres fases s’obté exactament la mateixa quantitat d'energia.",
+                "Una primera on s’obté molta energia, i una segona on es gasta."
+            ],
+            correct: 1
+        },
+        {
+            q: "En el sistema anaeròbic alàctic...",
+            options: [
+                "Els principals substrats són la glucosa i la creatina fosfat.",
+                "Els principals substrats són l’ATP i el glicogen.",
+                "Els principals substrats són la creatina fosfat i el glicogen.",
+                "Els principals substrats són l’ATP i la creatina fosfat."
+            ],
+            correct: 3
+        },
+        {
+            q: "Amb l’entrenament de resistència respecte al llindar de lactat:",
+            options: [
+                "Quan més baix sigui el llindar de lactat millor.",
+                "Disminueix l’eliminació de lactat per part del fetge.",
+                "Quan més alt sigui el llindar de lactat millor per al rendiment aeròbic.",
+                "Augmenta la producció de lactat en un exercici submàxim."
+            ],
+            correct: 2
+        },
+        {
+            q: "Indica quina de les següents afirmacions és correcta en exercici de llarga durada:",
+            options: [
+                "El glicogen muscular disminueix ràpidament en els primers 2 minuts i s'esgota.",
+                "La glucosa sanguínia es manté gràcies a la glucogenòlisi i gluconeogènesi hepàtica.",
+                "El lactat s’acumula exponencialment de forma il·limitada.",
+                "Els greixos es comencen a utilitzar exactament a partir dels 20 minuts abans no."
+            ],
+            correct: 1
+        },
+        {
+            q: "L’anabolisme es caracteritza fonamentalment per:",
+            options: [
+                "Tenir dues fases, una on s'obté energia i una altra on es gasta.",
+                "Ser un procés de síntesi de molècules complexes amb despesa energètica.",
+                "Tenir una primera fase on es gasta energia i una segona on es genera ATP.",
+                "Totes són incorrectes."
+            ],
+            correct: 1
+        },
+        {
+            q: "Indica quina afirmació és correcta sobre l'ús de greixos:",
+            options: [
+                "En exercicis de baixa intensitat predomina l’obtenció d’energia a partir dels greixos, encara que no hi hagi oxigen.",
+                "A intensitats moderades el greix més utilitzat és el visceral.",
+                "La importància dels greixos en el subministrament d’energia disminueix quan superem aproximadament el 65% del consum màxim d’oxigen.",
+                "L’entrenament de resistència no modifica la utilització de greixos."
+            ],
+            correct: 2
+        },
+        {
+            q: "Amb un entrenament de resistència, en un exercici submàxim:",
+            options: [
+                "La producció i acumulació de lactat disminueix en un exercici submàxim.",
+                "La velocitat d'eliminació de lactat des del múscul disminueix.",
+                "El llindar anaeròbic es desplaça cap a intensitats més baixes.",
+                "El llindar anaeròbic es correspon amb un augment lineal descendent del lactat."
+            ],
+            correct: 0
+        },
+        {
+            q: "Indica quina de les següents afirmacions és correcta en un esforç de 30 segons a les màximes possibilitats:",
+            options: [
+                "Només intervé la via anaeròbica alàctica.",
+                "Només intervenen la via anaeròbica alàctica i làctica.",
+                "Intervenen la via anaeròbica alàctica, làctica i l’aeròbica (integració metabòlica).",
+                "Només intervenen la via anaeròbica i l’aeròbica sense producció de lactat."
+            ],
+            correct: 2
+        },
+        {
+            q: "Indica la resposta correcta sobre precursors metabòlics:",
+            options: [
+                "A partir d'àcids grassos es pot formar glucosa de forma neta en humans.",
+                "Els aminoàcids i els glúcids són precursors del DNA i RNA.",
+                "Els àcids grassos són la unitat estructural de les proteïnes.",
+                "A partir de proteïnes només es pot obtenir glucosa."
+            ],
+            correct: 1
+        },
+        {
+            q: "L'adaptació a un entrenament de resistència porta a un increment de quins enzims del cicle de Krebs?",
+            options: [
+                "Un increment de la CS (Citrat Sintasa) i PFK (Fosfofructocinasa).",
+                "Un increment de la CS (Citrat Sintasa) i la SDH (Succinat Deshidrogenasa).",
+                "Un increment de la PFK i LDH.",
+                "Un increment de la PFK i SDH."
+            ],
+            correct: 1
+        },
+        {
+            q: "La major part d’àcids grassos des del teixit adipós al múscul durant l’exercici viatgen per la sang:",
+            options: [
+                "Units a l’albúmina.",
+                "Lliures completament sense unió.",
+                "Com a lipoproteïnes exclusivament.",
+                "Combinats amb glucosa."
+            ],
+            correct: 0
+        },
+        {
+            q: "Dins de la cèl·lula muscular, sobre les vies de resíntesi d'ATP:",
+            options: [
+                "Hi ha tres vies de síntesi d’ATP: el sistema ATP+PCr, el sistema Glicolític i el sistema oxidatiu.",
+                "El magatzem d’ATP és il·limitat.",
+                "No cal sintetitzar ATP constantment.",
+                "L’ATP no es manté constant i baixa a zero immediatament."
+            ],
+            correct: 0
+        },
+        {
+            q: "L’acumulació de lactat de forma neta...",
+            options: [
+                "Se’n produeix especialment durant el dèficit d’oxigen (inici o alta intensitat).",
+                "Si es manté estable vol dir que només hi ha producció anaeròbica pura sense oxidació.",
+                "Es produeix exclusivament en condicions de repòs absolut.",
+                "Cap és correcta."
+            ],
+            correct: 0
+        },
+        {
+            q: "En el líquid intracel·lular, respecte a les concentracions d'ions:",
+            options: [
+                "Hi ha una concentració més alta de sodi que de potassi i clor.",
+                "Hi ha una concentració més baixa de sodi que de potassi i clor.",
+                "Hi ha la mateixa concentració de sodi que de potassi i clor.",
+                "Hi ha una concentració més baixa de sodi que de potassi i semblant a la de clor."
+            ],
+            correct: 1
+        },
+        {
+            q: "La producció d’energia global...",
+            options: [
+                "És igual d'eficient en presència d’oxigen que en absència.",
+                "És més eficient en presència d’oxigen que en absència (més ATP per molècula de glucosa).",
+                "És més eficient en absència d’oxigen que en presència."
+            ],
+            correct: 1
+        },
+        {
+            q: "L’integració metabòlica es caracteritza perquè:",
+            options: [
+                "Primer funciona el sistema anaeròbic alàctic, quan s'acaba el làctic i finalment l’aeròbic de forma seqüencial tancada.",
+                "La producció d’energia és independent de la intensitat i la durada de l’exercici.",
+                "És la combinació i cooperació de les diferents vies metabòliques per a cobrir la demanda energètica.",
+                "La producció d’energia és un procés discontinu."
+            ],
+            correct: 2
+        },
+        {
+            q: "Indica quina afirmació és correcta sobre la mioquinasa i l'ATP:",
+            options: [
+                "La mioquinasa forma ATP a partir de dos ADP (2 ADP -> ATP + AMP).",
+                "L’ATP disminueix més ràpidament a les fibres lentes que a les ràpides.",
+                "A partir de l’ADP ja no es pot obtenir cap tipus d'energia.",
+                "L’ATP del múscul no es pot resintetitzar durant l'exercici."
+            ],
+            correct: 0
+        },
+        {
+            q: "Respecte al dèficit d'oxigen en l'exercici:",
+            options: [
+                "Si es supera el 75% del consum màxim d’oxigen es crea un dèficit d’oxigen només a l’inici de la prova.",
+                "Si es supera el 75% del consum màxim d’oxigen es crea un dèficit d’oxigen continuat perquè no es pot assolir l'estat estable fàcilment.",
+                "Entre el 30 i el 40% del consum màxim d'oxigen es crea un dèficit d'oxigen durant tota la prova.",
+                "Entre el 30 i el 40% del consum màxim d’oxigen mai es crea cap dèficit d’oxigen inicial."
+            ],
+            correct: 1
+        },
+        {
+            q: "Els substrats de la cadena respiratòria o de transport d'electrons mitocondrial són:",
+            options: [
+                "El NADH+, el FADH2 i l’oxigen.",
+                "El NADH+ i el FADH2 que tenen el mateix poder reductor.",
+                "Exclusivament l'aigua i el CO2.",
+                "Només l'ATP lliure."
+            ],
+            correct: 0
+        },
+        {
+            q: "El manteniment de la velocitat en una carrera de resistència és més fàcil si:",
+            options: [
+                "Els nivells de glicogen muscular no influeixen en absolut.",
+                "Els nivells de glicogen muscular són alts a l'inici.",
+                "Els nivells de glicogen muscular són molt baixos.",
+                "Els nivells de glicogen han disminuït un 90%."
+            ],
+            correct: 1
+        },
+        {
+            q: "En un exercici continuat de 60 minuts al 60% del consum màxim d’oxigen:",
+            options: [
+                "Predomina l’obtenció d’energia a partir de la glucosa pura sanguínia.",
+                "Predomina l’obtenció d’energia a partir de greixos des del primer segon.",
+                "Predomina l’obtenció d’energia a partir de la combinació d'hidrats de carboni (glicogen i glucosa).",
+                "L'energia prové exclusivament de les proteïnes."
+            ],
+            correct: 2
+        },
+        {
+            q: "En el cos humà trobem, de més a menys abundància en massa, els següents elements químics fonamentals:",
+            options: [
+                "O, C, H, N (Oxigen, Carboni, Hidrogen, Nitrogen)",
+                "O, C, N, H",
+                "C, H, O, N",
+                "H, O, C, N"
+            ],
+            correct: 0
+        },
+        {
+            q: "Quines de les següents molècules poden actuar com a substrats gluconeogènics (formar nova glucosa)?",
+            options: [
+                "Els cossos cetònics.",
+                "Alguns aminoàcids (els glucogènics), el lactat i el glicerol.",
+                "Tots els aminoàcids sense excepció.",
+                "Els àcids grassos de cadena parella directament."
+            ],
+            correct: 1
+        },
+        {
+            q: "En la fatiga muscular, els factors metabòlics que hi poden contribuir són:",
+            options: [
+                "L’acumulació de NH3 (amoniac).",
+                "L’esgotament del glicogen muscular.",
+                "L’increment de Pi (fosfat inorgànic) i de H+ (acidosi).",
+                "Tots els factors indicats en les altres respostes."
+            ],
+            correct: 3
+        },
+        {
+            q: "El coenzim NAD+ és:",
+            options: [
+                "Equivalent directe a 2 ATPs al citosol.",
+                "Es transforma en ATP directament sense passar per la cadena respiratòria.",
+                "Un cofactor capaç de reduir-se (NADH) i oxidar-se (NAD+) de manera reversible transportant electrons.",
+                "Un transportador de fòsfor d'alta energia."
+            ],
+            correct: 2
+        },
+        {
+            q: "Quina de les següents definicions NO és correcta pel que fa als éssers vius?",
+            options: [
+                "Són estructuralment complicats i molt organitzats.",
+                "Són capaços d’autoreplicar-se.",
+                "Estan en equilibri termodinàmic complet i estàtic amb el seu entorn.",
+                "Extrauen, transformen i utilitzen l’energia del seu entorn."
+            ],
+            correct: 2
+        },
+        {
+            q: "Un dels factors clau que determina la potència muscular anaeròbica alàctica és:",
+            options: [
+                "La quantitat de glicogen muscular acumulada.",
+                "La capacitat oxidativa de les mitocòndries.",
+                "La disponibilitat i velocitat d'utilització de la PCr (Fosfocreatina).",
+                "La quantitat de greix intramuscular."
+            ],
+            correct: 2
+        },
+        {
+            q: "Els àcids grassos de l'organisme...",
+            options: [
+                "No poden circular en absolut per la sang.",
+                "Es poden transformar de forma neta en glucosa al fetge.",
+                "Donen la major part de l’energia en condicions anaeròbiques severes.",
+                "Són la principal reserva energètica del cos i s’acumulen principalment en el teixit adipós com a triglicèrids."
+            ],
+            correct: 3
+        },
+        {
+            q: "Pel que fa a l'equivalència energètica entre l'ATP i el GTP:",
+            options: [
+                "L’ATP és una molècula pobre en energia comparat amb el GTP.",
+                "Els enllaços de l'ATP no es poden trencar en exercici.",
+                "L’ATP i el GTP energèticament parlant són equivalents (tenen el mateix potencial de transferència de fòsfor).",
+                "El GTP conté el triple d'energia que l'ATP."
+            ],
+            correct: 2
+        },
+        {
+            q: "En el pas de nutrients a l'enteròcit (cèl·lula de l'epiteli intestinal):",
+            options: [
+                "La fructosa (via GLUT5) i la galactosa (via SGLT1) entren amb diferents transportadors.",
+                "La glucosa i la fructosa entren exactament amb el mateix transportador de membrana.",
+                "La glucosa i la galactosa entren amb diferents transportadors."
+            ],
+            correct: 0
+        },
+        {
+            q: "L’entrenament de resistència té el següent efecte sobre les mitocòndries:",
+            options: [
+                "Augmenta el número de mitocondris en les cèl·lules musculars.",
+                "Incrementa l’eficiència dels enzims mitocondrials.",
+                "Permet optimitzar el consum d'oxigen a intensitats altes.",
+                "Totes són correctes."
+            ],
+            correct: 3
+        },
+        {
+            q: "En el cicle metabòlic dels triglicèrids durant l'exercici:",
+            options: [
+                "Els AG van principalment al múscul i donen energia (Beta-oxidació), mentre que el glicerol va al fetge i pot formar glucosa.",
+                "Els AG van des del teixit adipós al múscul de forma totalment lliure sense necessitat d'albúmina.",
+                "Els AG donen energia al múscul fins i tot en absència total d'oxigen mitjançant la glicòlisi."
+            ],
+            correct: 0
+        },
+        {
+            q: "En comparació amb l’escorça terrestre, el cos humà té una proporció molt més alta de:",
+            options: [
+                "Oxigen pur mineral.",
+                "Carboni (base de les molècules orgàniques).",
+                "Igual quantitat de nitrogen mineral.",
+                "Menys quantitat d'hidrogen."
+            ],
+            correct: 1
+        },
+        {
+            q: "Per a transformar-se completament en CO2 i H2O, els hidrats de carboni han de seguir el camí de:",
+            options: [
+                "Primer cicle de Krebs, després Betaoxidació i finalment cadena respiratòria.",
+                "Primer glucòlisi (al citosol) i després passar al mitocondri pel cicle de Krebs i la Cadena Respiratòria Mitocondrial (CRM).",
+                "Directament entren a la Betaoxidació muscular."
+            ],
+            correct: 1
+        },
+        {
+            q: "Indica la resposta correcta sobre la velocitat de despesa d'ATP segons el tipus de fibra muscular:",
+            options: [
+                "Les fibres musculars de tipus IIx (ràpides glicolítiques) gasten més ràpidament l’ATP que les de tipus IIa i I.",
+                "Les fibres musculars de tipus IIa gasten més ràpidament l’ATP que les de tipus IIx i I.",
+                "Les fibres musculars de tipus I (lentes) gasten més ràpidament l’ATP que les de tipus IIa i IIx."
+            ],
+            correct: 0
+        },
+        {
+            q: "La glicòlisi anaeròbica produeix un rendiment brut per cada molècula de glucosa de:",
+            options: [
+                "Només 1 molècula de lactat.",
+                "4 ATP en total de forma bruta (generant un balanç net de 2 ATP).",
+                "36 ATP directes sense oxigen.",
+                "Només consumeix energia i no en genera."
+            ],
+            correct: 1
+        },
+        {
+            q: "Quan en un exercici es supera el 75% de la intensitat del VO2max, el principal substrat utilitzat pel múscul és:",
+            options: [
+                "Els àcids grassos lliures del plasma.",
+                "El glicogen muscular.",
+                "Les proteïnes estructurals.",
+                "La glucosa exògena exclusivament."
+            ],
+            correct: 1
+        },
+        {
+            q: "Indica l'afirmació correcta sobre els aminoàcids a l'organisme:",
+            options: [
+                "Els aminoàcids es poden convertir en cetoàcids mitjançant desaminació o transaminació.",
+                "Els aminoàcids es poden reciclar dins de l’organisme per a noves proteïnes.",
+                "Hi ha aminoàcids que són essencials (s'han d'ingerir amb la dieta).",
+                "Totes són correctes."
+            ],
+            correct: 3
+        },
+        {
+            q: "On es produeix exactament la Fosforilació Oxidativa per a obtenir la major part de l'ATP?",
+            options: [
+                "Dins de la matriu mitocondrial de forma lliure.",
+                "A la membrana externa del mitocondri.",
+                "A la membrana interna del mitocondri (on hi ha els complexos de la cadena i l'ATP sintasa).",
+                "A l’espai intermembranós del mitocondri."
+            ],
+            correct: 2
+        },
+        {
+            q: "Pel que fa a la distribució de l’aigua corporal en l'organisme humà:",
+            options: [
+                "Dues terceres parts (2/3) de l’aigua corporal corresponen al líquid extracel·lular.",
+                "Dues terceres parts (2/3) de l’aigua corporal corresponen al líquid intracel·lular.",
+                "Tres quartes parts del líquid extracel·lular correspon al plasma sanguini pur."
+            ],
+            correct: 1
+        },
+        {
+            q: "L'adaptació enzimàtica a un entrenament pur de velocitat (anaeròbic) porta a:",
+            options: [
+                "Un increment de la PFK i la SDH.",
+                "Un increment de la GF (Glicogen Fosforilasa), PFK (Fosfofructocinasa) i LDH (Lactat Deshidrogenasa).",
+                "Un increment de la CS (Citrat Sintasa) i PFK.",
+                "Un increment exclusiu dels enzims de la beta-oxidació."
+            ],
+            correct: 1
+        },
+        {
+            q: "Uneix cadascuna d'aquestes cèl·lules amb el seu teixit correcte:",
+            options: [
+                "Els enteròcits són de l'intestí, els hepatòcits del fetge i els miòcits del múscul.",
+                "Els enteròcits són del fetge i els hepatòcits de l'intestí.",
+                "Els miòcits són cèl·lules grasses.",
+                "Totes són incorrectes."
+            ],
+            correct: 0
+        },
+        {
+            q: "En el transport d'electrons, a quins complexos s'uneixen els coenzims reduïts?",
+            options: [
+                "El NADH+ s’uneix al complex 1 i el FADH2 s’uneix al complex 2.",
+                "Tant el NADH+ com el FADH2 s’uneixen directament al complex 1.",
+                "El NADH+ s’uneix al complex 2 i el FADH2 al complex 1."
+            ],
+            correct: 0
+        },
+        {
+            q: "Quin d'aquests dos coenzims té un major poder reductor i genera més ATP a la cadena?",
+            options: [
+                "El FADH2 té més poder reductor que el NADH+.",
+                "Tenen exactament el mateix poder reductor.",
+                "El NADH+ té més poder reductor que el FADH2 (entra al Complex I i genera més gradient de protons)."
+            ],
+            correct: 2
+        },
+        {
+            q: "Un entrenament de força neuromuscular ben planificat provoca:",
+            options: [
+                "Únicament un augment de massa muscular per hipertròfia sense canvis nerviosos.",
+                "Es produeix una millor sincronització i reclutament de les fibres musculars que intervenen en l’exercici.",
+                "Adaptacions que són totalment irreversibles encara que es deixi d'entrenar."
+            ],
+            correct: 1
+        },
+        {
+            q: "En què consisteix exactament el Cicle de Cori?",
+            options: [
+                "El lactat és produït pel múscul en glucòlisi anaeròbica, viatja per sang i és reconvertit en glucosa pel fetge via gluconeogènesi.",
+                "La glucosa produïda pel múscul és transformada en lactat pel fetge.",
+                "El lactat es transforma en greix directament al múscul."
+            ],
+            correct: 0
+        },
+        {
+            q: "L'estructura química de la molècula d'ATP està composta per:",
+            options: [
+                "Un sucre (ribosa), una base nitrogenada (adenina) i 3 grups fòsfors.",
+                "Un lípid, una adenosina i 2 fòsfors.",
+                "Una proteïna muscular activa i un fòsfat inorgànic."
+            ],
+            correct: 0
+        }
+    ];
+
+    let score = 0;
+    let answeredCount = 0;
+    let userAnswers = new Array(questions.length).fill(null);
+
+    function initQuiz() {
+        const container = document.getElementById('quiz-container');
+        document.getElementById('total-count').innerText = questions.length;
+        container.innerHTML = '';
+
+        questions.forEach((qData, qIndex) => {
+            const card = document.createElement('div');
+            card.className = 'question-card';
+            card.id = `q-card-${qIndex}`;
+
+            const qText = document.createElement('div');
+            qText.className = 'question-text';
+            qText.innerText = `${qIndex + 1}. ${qData.q}`;
+            card.appendChild(qText);
+
+            const optionsList = document.createElement('ul');
+            optionsList.className = 'options-list';
+
+            qData.options.forEach((option, oIndex) => {
+                const li = document.createElement('li');
+                li.className = 'option-item';
+
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.id = `btn-${qIndex}-${oIndex}`;
+                btn.innerText = option;
+                btn.onclick = () => checkAnswer(qIndex, oIndex);
+
+                li.appendChild(btn);
+                optionsList.appendChild(li);
+            });
+
+            card.appendChild(optionsList);
+
+            const feedback = document.createElement('div');
+            feedback.className = 'feedback-message';
+            feedback.id = `feedback-${qIndex}`;
+            card.appendChild(feedback);
+
+            container.appendChild(card);
+        });
+    }
+
+    function checkAnswer(qIndex, selectedIndex) {
+        // Evitar que es torni a respondre si ja s'havia clicat
+        if (userAnswers[qIndex] !== null) return;
+
+        userAnswers[qIndex] = selectedIndex;
+        answeredCount++;
+
+        const qData = questions[qIndex];
+        const isCorrect = selectedIndex === qData.correct;
+        
+        // Bloquejar tots els botons d'aquesta pregunta
+        qData.options.forEach((_, oIndex) => {
+            document.getElementById(`btn-${qIndex}-${oIndex}`).disabled = true;
+        });
+
+        const selectedBtn = document.getElementById(`btn-${qIndex}-${selectedIndex}`);
+        const correctBtn = document.getElementById(`btn-${qIndex}-${qData.correct}`);
+        const feedbackEl = document.getElementById(`feedback-${qIndex}`);
+
+        if (isCorrect) {
+            score++;
+            selectedBtn.classList.add('correct');
+            feedbackEl.innerText = "¡Correcte!";
+            feedbackEl.className = "feedback-message correct-msg";
+        } else {
+            selectedBtn.classList.add('incorrect');
+            correctBtn.classList.add('correct'); // Mostra la correcta en verd
+            feedbackEl.innerText = `Incorrecte. La resposta correcta era: "${qData.options[qData.correct]}"`;
+            feedbackEl.className = "feedback-message incorrect-msg";
+        }
+
+        feedbackEl.style.display = "block";
+        updateScoreBoard();
+    }
+
+    function updateScoreBoard() {
+        document.getElementById('answered-count').innerText = answeredCount;
+        document.getElementById('score').innerText = score;
+        
+        const percentage = Math.round((score / questions.length) * 100);
+        document.getElementById('percentage').innerText = percentage;
+    }
+
+    function resetQuiz() {
+        score = 0;
+        answeredCount = 0;
+        userAnswers = new Array(questions.length).fill(null);
+        updateScoreBoard();
+        initQuiz();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Inicialitza al carregar la pàgina
+    window.onload = initQuiz;
+</script>
+
+</body>
+</html>

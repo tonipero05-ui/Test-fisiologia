@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bateria General: Fisiologia Completa (Temes 1-7)</title>
+    <style>
+        :root {
+            --primary: #2d3748;
+            --primary-hover: #1a202c;
+            --accent: #3182ce;
+            --bg: #f7fafc;
+            --card-bg: #ffffff;
+            --text: #2d3748;
+            --success: #48bb78;
+            --success-bg: #f0fff4;
+            --error: #f56565;
+            --error-bg: #fff5f5;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+            color: white;
+            padding: 35px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        header h1 {
+            margin: 0 0 10px 0;
+            font-size: 2.2rem;
+        }
+
+        header p {
+            margin: 0;
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+
+        .score-board {
+            position: sticky;
+            top: 10px;
+            z-index: 100;
+            background: var(--card-bg);
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            border: 1px solid var(--border);
+        }
+
+        .score-box {
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .score-box span {
+            color: var(--accent);
+            font-size: 1.3rem;
+        }
+
+        .btn-reset {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+
+        .btn-reset:hover {
+            background-color: #2b6cb0;
+        }
+
+        .question-card {
+            background: var(--card-bg);
+            border-radius: 8px;
+            padding: 22px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border: 1px solid var(--border);
+        }
+
+        .question-text {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .options-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .option-item {
+            margin-bottom: 10px;
+        }
+
+        .option-btn {
+            width: 100%;
+            text-align: left;
+            padding: 12px 15px;
+            background-color: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+
+        .option-btn:hover:not([disabled]) {
+            background-color: #edf2f7;
+            border-color: #cbd5e0;
+        }
+
+        .option-btn.correct {
+            background-color: var(--success-bg) !important;
+            border-color: var(--success) !important;
+            color: #22543d !important;
+            font-weight: bold;
+        }
+
+        .option-btn.incorrect {
+            background-color: var(--error-bg) !important;
+            border-color: var(--error) !important;
+            color: #742a2a !important;
+        }
+
+        .option-btn[disabled] {
+            cursor: not-allowed;
+            opacity: 0.85;
+        }
+
+        .feedback-message {
+            margin-top: 12px;
+            padding: 10px 15px;
+            border-radius: 6px;
+            font-weight: bold;
+            display: none;
+        }
+
+        .feedback-message.correct-msg {
+            background-color: var(--success-bg);
+            color: #22543d;
+            border-left: 4px solid var(--success);
+        }
+
+        .feedback-message.incorrect-msg {
+            background-color: var(--error-bg);
+            color: #742a2a;
+            border-left: 4px solid var(--error);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Bateria General de Fisiologia</h1>
+        <p>Temes 1, 2, 3, 4, 5, 6 i 7 unificats — Ordre aleatori automàtic</p>
+    </header>
+
+    <div class="score-board">
+        <div class="score-box">
+            Preguntes: <span id="answered-count">0</span> / <span id="total-count">0</span>
+        </div>
+        <div class="score-box">
+            Puntuació: <span id="score">0</span> (<span id="percentage">0</span>%)
+        </div>
+        <button class="btn-reset" onclick="resetQuiz()">Barrejar i Reiniciar</button>
+    </div>
+
+    <div id="quiz-container"></div>
+</div>
+
+<script>
+    // Pool complet de 202 preguntes úniques dels blocs anteriors
+    const masterQuestions = [
+        // === BLOC TEMA 1-2 ===
+        { q: "Indica la resposta correcta sobre el múscul de velocistes i corredors de fons:", options: ["En el múscul d'un corredor de llarga distància hi haurà més carnosina que en el múscul d'un velocista", "La capacitat de tamponament del múscul d'un velocista és més alta que la del múscul d'un ultramaratonià", "En el múscul d'un velocista trobem més quantitat de mitocondris que en el múscul d'un ultramaratonià", "Cap és correcte"], correct: 1 },
+        { q: "A partir de la glucosa amb presència o absència d'oxigen sabem que:", options: ["La glucosa amb presència d’oxigen es transforma en dos molècules de lactat.", "La glucosa amb absència d’oxigen es poden obtenir 4 ATP net.", "La glucosa amb absència d’oxigen es transforma en dos molècules de piruvat directament com a producte final.", "La glucosa amb presència d’oxigen es poden obtenir 36-38 ATP."], correct: 3 },
+        { q: "El múscul incrementa la captació de glucosa després de l'exercici...", options: ["Perquè s’incrementen el número de transportadors Glu T4 a la membrana.", "Perquè s’incrementen el número de transportadors Glu T1 a la membrana.", "Perquè s’incrementen el número de transportadors Glu T1 i Glu T4 a la membrana.", "Perquè s’incrementen el número de transportadors Glu T4 i disminueixen els Glu T1."], correct: 0 },
+        { q: "El medi intern...", options: ["Correspon al medi de l'entorn de les cèl·lules i té una concentració baixa de sodi.", "Correspon al medi de l'entorn de les cèl·lules i té una concentració alta de sodi.", "Correspon al medi intracel·lular de les cèl·lules i té una concentració alta en sodi."], correct: 1 },
+        { q: "De la creatina fosfat (CP) sabem que...", options: ["Dóna energia per esforços de 3-4 minuts.", "Es recupera en 3-4 minuts després de ser utilitzada.", "Sempre s'utilitza a l’inici d’un exercici de llarga durada de forma exclusiva.", "Dóna energia directa per formar dos ATP de cop per cada molècula."], correct: 1 },
+        { q: "Indica quina afirmació és correcta sobre els substrats energètics:", options: ["La glicòlisi anaeròbica produeix molta energia total i de forma molt ràpida.", "Els substrats que donen més energia total, pero més lentament, són els àcids grassos.", "La glicòlisi aeròbica produeix poca energia i de forma ràpida.", "La CP és el substrat que dóna més energia total i de forma més ràpida."], correct: 1 },
+        { q: "L’entrenament de velocitat en un atleta com a resposta adaptativa fa que...", options: ["En un exercici submàxim produeixi més lactat que en una persona sedentària.", "En un exercici submàxim produeixi igual quantitat de lactat que en una persona sedentària.", "En un exercici supramàxim produeixi igual lactat que en una persona sedentària.", "En un exercici supramàxim produeixi més lactat que una persona sedentària per major capacitat anaeròbica."], correct: 3 },
+        { q: "Assenyala l'afirmació correcta sobre les proteïnes i lípids:", options: ["Amb les proteïnes podemos obtenir energia i/o glucosa i greixos.", "Les proteïnes són igual d’energètiques que els greixos per gram.", "Els lípids són menys energètics que els hidrats de carboni.", "Les proteïnes són el principal substrat energètic del múscul."], correct: 0 },
+        { q: "Indica la resposta correcta sobre el metabolisme:", options: ["L'anabolisme és un procés convergent.", "El catabolisme és un procés convergent.", "L’energia produïda a l’anabolisme és utilitzada en el catabolisme.", "Totes són correctes."], correct: 1 },
+        { q: "Amb un entrenament de força-velocitat...", options: ["La velocitat d'obtenció d'energia no es modifica amb l'entrenament.", "La quantitat total d’ATP i de Creatina fosfat augmenten perquè augmenta la seva concentració molar interna.", "La quantitat total d’ATP i de Creatina fosfat augmenten en el total del múscul, ja que augmenta la massa muscular.", "Les adaptacions són independents dels músculs que intervenen en l'exercici."], correct: 2 },
+        { q: "La producció d’energia és...", options: ["Més alta amb 1 gram d’àcids grassos que amb 1 gram de glucosa, però més lenta.", "Més baixa amb 1 gram d’àcids grassos que amb 1 gram de glucosa, però més ràpida.", "Més alta amb 1 gram d’àcids grassos que amb 1 gram de glucosa, però més ràpida.", "Més baixa amb 1 gram d’àcids grassos que amb 1 gram de glucosa, però més lenta."], correct: 0 },
+        { q: "Amb l'entrenament de resistència...", options: ["Tot i que el número de mitocondris augmenta, el consum d’oxigen màxim no varia.", "La disponibilitat d’AG musculars es manté igual.", "Durant l'exercici disminueix la utilització de glicogen muscular i glucosa sanguínia a intensitats submàximes, i augmenta l’utilització de greixos.", "Els nivells de glicogen augmenten més del 50%."], correct: 2 },
+        { q: "Indica la resposta correcta sobre l'homeòstasi:", options: ["L’organisme davant de l’exercici intenta mantenir la seva homeòstasi.", "L’homeòstasi és el manteniment de les condicions constants del medi intern.", "En el procés del manteniment de l'homeòstasi del cos humà intervenen tots els òrgans.", "Totes són correctes."], correct: 3 },
+        { q: "El catabolisme se sol caracteritzar per tenir tres fases on:", options: ["A la primera fase es gasta energia necessàriament.", "A les dues primeres es degrada i es prepara el substrat i a la tercera (cicle de Krebs i cadena respiratòria) s’obté la major part de l'energia.", "A les tres fases s’obté exactament la mateixa quantitat d'energia.", "Una primera on s’obté molta energia, i una segona on es gasta."], correct: 1 },
+        { q: "En el sistema anaeròbic alàctic...", options: ["Els principals substrats són la glucosa i la creatina fosfat.", "Els principals substrats són l’ATP i el glicogen.", "Els principals substrats són la creatina fosfat i el glicogen.", "Els principals substrats són l’ATP i la creatina fosfat."], correct: 3 },
+        { q: "Amb l’entrenament de resistència respecte al llindar de lactat:", options: ["Quan més baix sigui el llindar de lactat millor.", "Disminueix l’eliminació de lactat per part del fetge.", "Quan més alt sigui el llindar de lactat millor per al rendiment aeròbic.", "Augmenta la producció de lactat en un exercici submàxim."], correct: 2 },
+        { q: "Indica quina de les següents afirmacions és correcta en exercici de llarga durada:", options: ["El glicogen muscular disminueix ràpidament en els primers 2 minuts i s'esgota.", "La glucosa sanguínia es manté gràcies a la glucogenòlisi i gluconeogènesi hepàtica.", "El lactat s’acumula exponencialment de forma il·limitada.", "Els greixos es comencen a utilitzar exactament a partir dels 20 minuts abans no."], correct: 1 },
+        { q: "L’anabolisme es caracteritza fonamentalment per:", options: ["Tenir dues fases, una on s'obté energia i una altra on es gasta.", "Ser un procés de síntesi de molècules complexes amb despesa energètica.", "Tenir una primera fase on es gasta energia i una segona on es genera ATP.", "Totes són incorrectes."], correct: 1 },
+        { q: "Indica quina afirmació és correcta sobre l'ús de greixos:", options: ["En exercicis de baixa intensitat predomina l’obtenció d’energia a partir dels greixos, encara que no hi hagi oxigen.", "A intensitats moderades el greix més utilitzat és el visceral.", "La importància dels greixos i del seu subministrament d’energia disminueix quan superem aproximadament el 65% del consum màxim d’oxigen.", "L’entrenament de resistència no modifica la utilització de greixos."], correct: 2 },
+        { q: "Amb un entrenament de resistència, en un exercici submàxim:", options: ["La producció i acumulació de lactat disminueix en un exercici submàxim.", "La velocitat d'eliminació de lactat des del múscul disminueix.", "El llindar anaeròbic es desplaça cap a intensitats més baixes.", "El llindar anaeròbic es correspon amb un augment lineal descendent del lactat."], correct: 0 },
+        { q: "Indica quina de les següents afirmacions és correcta en un esforç de 30 segons a les màximes possibilitats:", options: ["Només intervé la via anaeròbica alàctica.", "Només intervenen la via anaeròbica alàctica i làctica.", "Intervenen la via anaeròbica alàctica, làctica i l’aeròbica (integració metabòlica).", "Només intervenen la via anaeròbica i l’aeròbica sense producció de lactat."], correct: 2 },
+        { q: "Indica la resposta correcta sobre precursors metabòlics:", options: ["A partir d'àcids grassos es pot formar glucosa de forma neta en humans.", "Els aminoàcids i els glúcids són precursors del DNA i RNA.", "Els àcids grassos són la unitat estructural de les proteïnes.", "A partir de proteïnes només es pot obtenir glucosa."], correct: 1 },
+        { q: "L'adaptació a un entrenament de resistència porta a un increment de quins enzims del cicle de Krebs?", options: ["Un increment de la CS (Citrat Sintasa) i PFK (Fosfofructocinasa).", "Un increment de la CS (Citrat Sintasa) i la SDH (Succinat Deshidrogenasa).", "Un increment de la PFK i LDH.", "Un increment de la PFK i SDH."], correct: 1 },
+        { q: "La major part d’àcids grassos des del teixit adipós al múscul durant l’exercici viatgen per la sang:", options: ["Units a l’albúmina.", "Lliures completament sense unió.", "Com a lipoproteïnes exclusivament.", "Combinats amb glucosa."], correct: 0 },
+        { q: "Dins de la cèl·lula muscular, sobre les vies de resíntesi d'ATP:", options: ["Hi ha tres vies de síntesi d’ATP: el sistema ATP+PCr, el sistema Glicolític i el sistema oxidatiu.", "El magatzem d’ATP és il·limitat.", "No cal sintetitzar ATP constantment.", "L’ATP no es manté constant i baixa a zero immediatament."], correct: 0 },
+        { q: "L’acumulació de lactat de forma neta...", options: ["Se’n produeix especialment durant el dèficit d’oxigen (inici o alta intensitat).", "Si es manté estable vol dir que només hi ha producció anaeròbica pura sense oxidació.", "Es produeix exclusivament en condicions de repòs absolut.", "Cap és correcta."], correct: 0 },
+        { q: "En el líquid intracel·lular, respecte a les concentracions d'ions:", options: ["Hi ha una concentració més alta de sodi que de potassi i clor.", "Hi ha una concentració més baixa de sodi que de potassi i clor.", "Hi ha la mateixa concentració de sodi que de potassi i clor.", "Hi ha una concentració més baixa de sodi que de potassi i semblant a la de clor."], correct: 1 },
+        { q: "La producció d’energia global...", options: ["És igual d'eficient en presència d’oxigen que en absència.", "És més eficient en presència d’oxigen que en absència (més ATP per molècula de glucosa).", "És més eficient en absència d’oxigen que en presència."], correct: 1 },
+        { q: "L’integració metabòlica es caracteritza perquè:", options: ["Primer funciona el sistema anaeròbic alàctic, quan s'acaba el làctic i finalment l’aeròbic de forma seqüencial tancada.", "La producció d’energia és independent de la intensitat i la durada de l’exercici.", "És la combinació i cooperació de les diferents vies metabòliques per a cobrir la demanda energètica.", "La producció d’energia és un procés discontinu."], correct: 2 },
+        { q: "Indica quina afirmació és correcta sobre la mioquinasa i l'ATP:", options: ["La mioquinasa forma ATP a partir de dos ADP (2 ADP -> ATP + AMP).", "L’ATP disminueix més ràpidament a les fibres lentes que a les ràpides.", "A partir de l’ADP ja no es pot obtenir cap tipus d'energia.", "L’ATP del múscul no es pot resintetitzar durant l'exercici."], correct: 0 },
+        { q: "Respecte al dèficit d'oxigen en l'exercici:", options: ["Si es supera el 75% del consum màxim d’oxigen es crea un dèficit d’oxigen només a l’inici de la prova.", "Si es supera el 75% del consum màxim d’oxigen es crea un dèficit d’oxigen continuat perquè no es pot assolir l'estat estable fàcilment.", "Entre el 30 i el 40% del consum màxim d'oxigen es crea un dèficit d'oxigen durant toda la prova.", "Entre el 30 i el 40% del consum màxim d’oxigen mai es crea cap dèficit d’oxigen inicial."], correct: 1 },
+        { q: "Els substrats de la cadena respiratòria o de transport d'electrons mitocondrial són:", options: ["El NADH+, el FADH2 i l’oxigen.", "El NADH+ i el FADH2 que tenen el metro poder reductor.", "Exclusivament l'aigua i el CO2.", "Només l'ATP lliure."], correct: 0 },
+        { q: "El manteniment de la velocitat en una carrera de resistència és més fàcil si:", options: ["Els nivells de glicogen muscular no influeixen en absolut.", "Els nivells de glicogen muscular són alts a l'inici.", "Els nivells de glicogen muscular són molt baixos.", "Els nivells de glicogen han disminuït un 90%."], correct: 1 },
+        { q: "En un exercici continuat de 60 minuts al 60% del consum màxim d’oxigen:", options: ["Predomina l’obtenció d’energia a partir de la glucosa pura sanguínia.", "Predomina l’obtenció d’energia a partir de greixos des del primer segon.", "Predomina l’obtenció d’energia a partir de la combinació d'hidrats de carboni (glicogen i glucosa).", "L'energia prové exclusivament de les proteïnes."], correct: 2 },
+        { q: "En el cos humà trobem, de més a menys abundància en massa, els següents elements químics fonamentals:", options: ["O, C, H, N (Oxigen, Carboni, Hidrogen, Nitrogen)", "O, C, N, H", "C, H, O, N", "H, O, C, N"], correct: 0 },
+        { q: "Quines de les següents molècules poden actuar com a substrats gluconeogènics (formar nova glucosa)?", options: ["Els cossos cetònics.", "Alguns aminoàcids (els glucogènics), el lactat i el glicerol.", "Tots els aminoàcids sense excepció.", "Els àcids grassos de cadena parella directament."], correct: 1 },
+        { q: "En la fatiga muscular, els factors metabòlics que hi poden contribuir són:", options: ["L’acumulació de NH3 (amoniac).", "L’esgotament del glicogen muscular.", "L’increment de Pi (fosfat inorgànic) i de H+ (acidosi).", "Tots els factors indicats en les altres respostes."], correct: 3 },
+        { q: "El coenzim NAD+ és:", options: ["Equivalent directe a 2 ATPs al citosol.", "Es transforma en ATP directament sense passar per la cadena respiratòria.", "Un cofactor capaç de reduir-se (NADH) i oxidar-se (NAD+) de manera reversible transportant electrons.", "Un transportador de fòsfor d'alta energia."], correct: 2 },
+        { q: "Quina de les següents definicions NO és correcta pel que fa als éssers vius?", options: ["Són estructuralment complicats i molt organitzats.", "Són capaços d’autoreplicar-se.", "Estan en equilibri termodinàmic complet i estàtic amb el seu entorn.", "Extrauen, transformen i utilitzen l’energia del seu entorn."], correct: 2 },
+        { q: "Un dels factors clau que determina la potència muscular anaeròbica alàctica és:", options: ["La quantitat de glicogen muscular acumulada.", "La capacitat oxidativa de les mitocòndries.", "La disponibilitat i velocitat d'utilització de la PCr (Fosfocreatina).", "La quantitat de greix intramuscular."], correct: 2 },
+        { q: "Els àcids grassos de l'organisme...", options: ["No poden circular en absolut per la sang.", "Es poden transformar de forma neta en glucosa al fetge.", "Donen la major part de l’energia en condicions anaeròbiques severes.", "Són la principal reserva energètica del cos i s’acumulen principalment en el teixit adipós com a triglicèrids."], correct: 3 },
+        { q: "Pel que fa a l'equivalència energètica entre l'ATP i el GTP:", options: ["L’ATP és una molècula pobre en energia comparat amb el GTP.", "Els enllaços de l'ATP no es poden trencar en exercici.", "L’ATP i el GTP energèticament parlant són equivalents (tenen el mateix potencial de transferència de fòsfor).", "El GTP conté el triple d'energia que l'ATP."], correct: 2 },
+        { q: "En el pas de nutrients a l'enteròcit (cèl·lula de l'epiteli intestinal):", options: ["La fructosa (via GLUT5) i la galactosa (via SGLT1) entren amb diferents transportadors.", "La glucosa i la fructosa entren exactament amb el mateix transportador de membrana.", "La glucosa i la galactosa entren amb diferents transportadors."], correct: 0 },
+        { q: "L’entrenament de resistència té el següent efecte sobre les mitocòndries:", options: ["Augmenta el número de mitocondris en les cèl·lules musculars.", "Incrementa l’eficiència dels enzims mitocondrials.", "Permet optimitzar el consum d'oxigen a intensitats altes.", "Totes són correctes."], correct: 3 },
+        { q: "En el cicle metabòlic dels triglicèrids durant l'exercici:", options: ["Els AG van principalment al múscul i donen energia (Beta-oxidació), mentre que el glicerol va al fetge i pot formar glucosa.", "Els AG van des del teixit adipós al múscul de forma totalment lliure sense necessitat d'albúmina.", "Els AG donen energia al múscul fins i tot en absència total d'oxigen mitjançant la glicòlisi."], correct: 0 },
+        { q: "En comparació amb l’escorça terrestre, el cos humà té una proporció molt més alta de:", options: ["Oxigen pur mineral.", "Carboni (base de les molècules orgàniques).", "Igual quantitat de nitrogen mineral.", "Menys quantitat d'hidrogen."], correct: 1 },
+        { q: "Per a transformar-se completament en CO2 i H2O, els hidrats de carboni han de seguir el camí de:", options: ["Primer cicle de Krebs, després Betaoxidació i finalment cadena respiratòria.", "Primer glucòlisi (al citosol) i després passar al mitocondri pel cicle de Krebs i la Cadena Respiratòria Mitocondrial (CRM).", "Directament entren a la Betaoxidació muscular."], correct: 1 },
+        { q: "Indica la resposta correcta sobre la velocitat de despesa d'ATP segons el tipus de fibra muscular:", options: ["Les fibres musculars de tipus IIx (ràpides glicolítiques) gasten més ràpidament l’ATP que les de tipus IIa i I.", "Les fibres musculars de tipus IIa gasten més ràpidament l’ATP que les de tipus IIx i I.", "Les fibres musculars de tipus I (lentes) gasten més ràpidament l’ATP que les de tipus IIa i IIx."], correct: 0 },
+        { q: "La glicòlisi anaeròbica produeix un rendiment brut per cada molècula de glucosa de:", options: ["Només 1 molècula de lactat.", "4 ATP en total de forma bruta (generant un balanç net de 2 ATP).", "36 ATP directes sense oxigen.", "Només consumeix energia i no en genera."], correct: 1 },
+        { q: "Quan en un exercici es supera el 75% de la intensitat del VO2max, el principal substrat utilitzat pel múscul és:", options: ["Els àcids grassos lliures del plasma.", "El glicogen muscular.", "Les proteïnes estructurals.", "La glucosa exògena exclusivament."], correct: 1 },
+        { q: "Indica l'afirmació correcta sobre els aminoàcids a l'organisme:", options: ["Els aminoàcids es poden convertir en cetoàcids mitjançant desaminació o transaminació.", "Els aminoàcids es poden reciclar dins de l’organisme per a noves proteïnes.", "Hi ha aminoàcids que són essencials (s'han d'ingerir amb la dieta).", "Totes són correctes."], correct: 3 },
+        { q: "On es produeix exactament la Fosforilació Oxidativa per a obtenir la major part de l'ATP?", options: ["Dins de la matriu mitocondrial de forma lliure.", "A la membrana externa del mitocondri.", "A la membrana interna del mitocondri (on hi ha els complexos de la cadena i l'ATP sintasa).", "A l’espai intermembranós del mitocondri."], correct: 2 },
+        { q: "Pel que fa a la distribució de l’aigua corporal en l'organisme humà:", options: ["Dues terceres parts (2/3) de l’aigua corporal corresponen al líquid extracel·lular.", "Dues terceres parts (2/3) de l’aigua corporal corresponen al líquid intracel·lular.", "Tres quartes parts del líquid extracel·lular correspon al plasma sanguini pur."], correct: 1 },
+
+        // === BLOC TEMA 3-4 ===
+        { q: "De les unitats motores sabem que les mixtes tenen la meitat de fibres ràpides i l’altra meitat de fibres lentes.", options: ["Vertader", "Fals"], correct: 1 },
+        { q: "De l’actina sabem que...", options: ["L’actina està unida a la línia M.", "L’actina forma els filaments gruixuts del sarcòmer.", "L’actina és una proteïna fibril·lar.", "L’actina és una proteïna glomerular."], correct: 3 },
+        { q: "Una fibra de tipus IIa es caracteritza de forma bioquímica per:", options: ["Tenir una activitat miosina ATPasa alta, capacitat glucolítica baixa i capacitat oxidativa baixa.", "Tenir una activitat miosina ATPasa alta, capacitat glucolítica alta i capacitat oxidativa baixa.", "Tenir una activitat miosina ATPasa alta, capacitat glucolítica alta i capacitat oxidativa alta.", "Tenir una activitat miosina ATPasa baixa, capacitat glucolítica alta i capacitat oxidativa baixa."], correct: 2 },
+        { q: "De la tropomiosina sabem que...", options: ["La tropomiosina es situa sobre el centre actiu de la miosina.", "La tropomiosina es situa sobre l’actina (tapant els punts d'unió per a la miosina en repòs).", "La tropomiosina es situa sobre la miosina.", "Cap és correcta."], correct: 1 },
+        { q: "En el mecanisme de la contracció muscular i activació nerviosa:", options: ["La miosina s’uneix a l’actina després que el calci s’hagi unit a la tropomiosina.", "El receptor DHP activa la sortida de calci del reticle sarcoplàsmic quan li arriben els neurotransmissors directament.", "El calci s’uneix a la troponina C i la tropomiosina es desplaça deixant lliure el centre actiu de l’actina.", "El tipus de miosina i la quantitat de calci-ATPasa estan relacionades amb la velocitat de contracció."], correct: 3 },
+        { q: "Indica la resposta correcta respecte a de què depèn la velocitat de contracció muscular activa:", options: ["La velocitat de contracció és independent de l’actina ATPasa i de la miosina ATPasa.", "A la contracció muscular la miosina sempre està unida a l’actina de forma fixa.", "La velocitat de contracció muscular depèn de la miosina ATPasa.", "La velocitat de contracció muscular depèn de l’actina ATPasa."], correct: 2 },
+        { q: "La diferenciació fenotípica de fibres (expressió de fibra lenta) es dóna per...", options: ["Per acumulació mantinguda de calci en el sarcolema.", "Per acumulació o presència constant de nivells de calci en el sarcoplasma que activen factors de transcripció.", "Per acumulació de calci en els mitocondris.", "Per acumulació de calci en el reticle sarcoplasmàtic."], correct: 1 },
+        { q: "En les cèl·lules neuronals, el potencial d'acció al llarg de l'axó...", options: ["Es desplaça cap a dues direccions simultàniament des del mig.", "Es desplaça cap a una sola direcció de forma anterògrada (unidireccional).", "Es desplaça cap a totes direccions de forma caòtica.", "És un senyal elèctric de voltatge negatiu constant."], correct: 1 },
+        { q: "Del potencial d’acció nerviós sabem que...", options: ["La repolarització es deu a una inactivation de la permeabilitat al K i un augment al Na.", "La repolarització es deu a una inactivation de la permeabilitat al Na i un augment a la permeabilitat del K (canals de K oberts).", "La repolarització es deu a un augment de la permeabilitat de la membrana al Na.", "La repolarització es deu a una inactivation de la permeabilitat de la membrana al K."], correct: 1 },
+        { q: "Indica l’afirmació correcta sobre els túbuls T (transversals) del múscul:", options: ["Els túbuls T són un sistema similar al reticle sarcoplasmàtic sense connexió exterior.", "Els túbuls T són un sistema d’invaginació de la membrana cel·lular (sarcolema) que propaga el potencial d'acció.", "Els túbuls T són un sistema completament independent de la membrana cel·lular.", "Els túbuls T fabriquen i alliberen calci de forma autònoma a l’interior de la fibra."], correct: 1 },
+        { q: "Assenyala la resposta correcta sobre la unitat motora i innervació:", options: ["Una unitat motora pot innervar més d’una fibra muscular.", "Una motoneurona només s’associa obligatòriament a una única fibra muscular a tot el cos.", "La placa motora està formada per la unió de dues o més neurones.", "La placa motora es forma entre una dendrita i la membrana muscular."], correct: 0 },
+        { q: "La velocitat de transmissió de l’impuls nerviós en una motoneurona depèn estructuralment de:", options: ["Depèn de la llargada de la motoneurona.", "Depèn només del diàmetre de la neurona de forma aïllada.", "Depèn del diàmetre de l’axó i de la presència de beines de mielina.", "Depèn exclusivament del diàmetre del cos neuronal."], correct: 2 },
+        { q: "Assenyala l'afirmació correcta sobre les adaptacions neuromusculars inicials:", options: ["Les adaptacions a l’exercici són de caràcter crònic i triguen molt pocs minuts a desaparèixer.", "Les adaptacions musculars depenen de la composició fibril·lar, mida i estructura muscular.", "Les adaptacions neuromusculars només tenen importància al final del període de l’entrenament.", "Les adaptacions inicials a l’entrenament de força consisteixen principalment en una millora del control motor i coordinació intramuscular."], correct: 3 },
+        { q: "En una contracció concèntrica, a mida que augmenta de manera dràstica la càrrega externa:", options: ["Disminueix la velocitat de contracció (relació força-velocitat).", "Incrementa la velocitat de contracció.", "No té cap efecte perceptible sobre la velocitat.", "Cap és correcta."], correct: 0 },
+        { q: "Indica quina d’aquestes afirmacions és correcta sobre la mida de la motoneurona i el tipus de fibra:", options: ["Les motoneurones grans innerven fibres de tipus IIx, les quals són sensibles a la fatiga i de color blanc.", "Les motoneurones petites innerven fibres de tipus I, les quals són sensibles a la fatiga i de color blanc.", "Les motoneurones petites innerven fibres de tipus I, les quals són resistents a la fatiga i de color vermell.", "Les motoneurones petites innerven fibres de tipus IIa, les quals són fatiga resistents i de color vermell."], correct: 2 },
+        { q: "Durant la contracció muscular activa (escurçament del sarcòmer), què passa amb les bandes microscòpiques?", options: ["La banda I augmenta i la A es manté.", "La banda I i la banda A disminueixen de mida alhora.", "La banda I disminueix de mida (s'escurça) i la banda A es manté constant.", "La banda A augmenta i la I es manté."], correct: 2 },
+        { q: "Indica quina afirmació és correcta sobre la dinàmica del calci intracel·lular:", options: ["En el reticle sarcoplàsmic s’incrementa la concentració de Calci durant el treball.", "El Calci s’uneix a la tropomiosina, aquesta es desplaça i s'uneix.", "La fibra muscular llibera Calci a l'exterior de la cèl·lula.", "En el reticle sarcoplàsmic disminueix la concentració de Calci (perquè s'allibera cap al sarcoplasma)."], correct: 3 },
+        { q: "Indica la resposta correcta sobre les estructures i bombes del calci de les fibres:", options: ["Les miofibril·les musculars són cèl·lules criminals.", "La superposició dels filaments prims i gruixuts formen la línia Z.", "Les fibres de tipus I s’activen generalment després de les tipus II segons el principi de mida.", "Les fibres de contracció ràpida tenen més densitat de bombes Calci-ATPasa (SERCA) que les fibres de contracció lenta."], correct: 3 },
+        { q: "La força muscular activa màxima del sarcòmer s’aconsegueix quan:", options: ["El sarcòmer està totalment escorçat al màxim (20%).", "El sarcòmer està totalment estirat.", "El sarcòmer està en repòs o lleugerament estirat (longitud òptima, aprox. un 20% respecte al repòs per a màxima interacció de ponts creuats).", "Quan els filaments d'actina s'han separat completament de la miosina."], correct: 2 },
+        { q: "La troponina està formada per tres subunitats que tenen les següents funcions geomètriques i químiques:", options: ["La TnC té afinitat pel Calci, la TnI està unida a l’actina (inhibidora), la TnT està unida a la tropomiosina.", "La TnC té afinitat pel Calci, la TnI està unida a la tropomiosina, la TnT està unida a l’actina.", "La TnC està unida a l’actina, la TnI té afinitat pel Calci, la TnT està unida a la tropomiosina.", "La TnC està unida a la tropomiosina, la TnI té afinitat pel Calci, la TnT està unida a l’actina."], correct: 0 },
+        { q: "Assenyala la resposta correcta sobre l'anatomia bàsica de les neurones:", options: ["Les neurones són cèl·lules musculars plurinucleades.", "Les neurones estan formades pel cos cel·lular (soma), les dendrites, l’axó i els botons o axons terminals.", "L’impuls nerviós es transmet físicament a l'interior de l’axó gràcies als neurotransmissors.", "L’espai sinàptic es troba entre l’axó terminal d’una neurona i el nucli de la mateixa neurona."], correct: 1 },
+        { q: "Dins del sarcòmer a la banda A (zona de superposició perifèrica):", options: ["Cada filament de miosina està envoltat geomètricament per 6 filaments d’actina.", "Cada filament de l’actina està envoltat per 6 miosines a la banda A.", "L’actina està envoltada per 3 miosines a la banda I.", "La miosina està envoltada per 3 actines a la banda I."], correct: 0 },
+        { q: "Assenyala on i com es guarden els neurotransmissors a l'axó terminal:", options: ["Els neurotransmissors es troben lliures i flotant a l’axó terminal.", "Els neurotransmissors es troben acumulats dins de vesícules sinàptiques a l’axó terminal.", "Els neurotransmissors es troben acumulats dins de vesícules al cos cel·lular.", "Cap és correcta."], correct: 1 },
+        { q: "En la transmissió sinàptica neuronal, un potencial postsinàptic d’inhibició (PPSI) muscular o nerviós:", options: ["Provoca l’entrada massiva de sodi i la despolarització.", "Provoca la sortida de potassi (K+) o entrada de Cl-, generant una hiperpolarització de la membrana.", "Provoca la sortida de potassi i per tant una despolarització immediata.", "Provoca l’entrada de potassi i per tant la polarització activa."], correct: 1 },
+        { q: "Indica quina afirmació és correcta sobre els discs o línies Z de la fibra:", options: ["Durant la contracció muscular la zona H s'estén.", "El disc Z (o línia Z) és el límit estructural i punt d’unió entre sarcòmers consecutius.", "La banda A del sarcòmer és clara, mentre que la banda I és la part fosca.", "La banda I conté exclusivament filaments gruixuts de miosina."], correct: 1 },
+        { q: "Quina és la definició correcta del potencial d’acció muscular o nerviós?", options: ["És un corrent elèctric negatiu que disminueix l'activitat de la membrana.", "Es deu al fet que la membrana cel·lular es torna completament impermeable a tots els ions.", "És l’ona de descàrrega elèctrica (inversió del potencial de membrana) que viatja al llarg de la membrana cel·lular.", "En el múscul esquelètic el potencial d'acció assoleix un pic fix de +50mV sempre."], correct: 2 },
+        { q: "Durant el període refractari relatiu, una neurona motor activa...", options: ["No pot ser estimulada sota cap concepte ni amb l'estímul més gran del món.", "Només pot ser estimulada i generar un nou potencial d'acció si rep un estímul d'intensitat major que l'habitual.", "Es troba en un estat de despolarització màxima espontània.", "Torna automàticament al repòs negatiu sense fer res."], correct: 1 },
+        { q: "Les fibres de contracció lenta (Tipus I) es descriuen morfològicament com a:", options: ["Són vermelles, tenen un diàmetre de fibra més petit, alta densitat de capil·lars i són molt resistents a la fatiga.", "Són vermelles, tenen un diàmetre petit i molt pocs capil·lars associats.", "Són blanques, tenen un diàmetre gran i molts capil·lars.", "Són blanques, tenen un diàmetre gran i altament sensibles a la fatiga."], correct: 0 },
+        { q: "En una neurona o fibra muscular, quin canal iònic s'obre i funciona principalment durant la fase de repolarització activa?", options: ["La bomba Ca2+ ATPasa de membrana.", "Els canals de Cl- passius.", "Els canals de K+ dependents de voltatge.", "La bomba de Na+ - K+ ATPasa de forma exclusiva durant el pic."], correct: 2 },
+        { q: "Indica quina de les següents afirmacions és correcta respecte al temps pre-mecànic o contràctil:", options: ["Entre l’arribada de l’estímul nerviós i l’inici real de la contracció muscular hi ha un breu període de latència.", "La despolarització del sarcolema es dóna sempre cap a una sola direcció concreta de la fibra de forma tancada.", "La capacitat de relaxació d’una fibra muscular és independent de la freqüència d’estímuls que rep.", "La contracció mecànica muscular es dóna de forma instantània i simultània al mateix microsegon de l'estímul nerviós."], correct: 0 },
+        { q: "De l’estructura de les capes de teixit connectiu del múscul sabem que:", options: ["L’endomisi envolta completament el perimisi muscular.", "El perimisi envolta l’epimisi exterior.", "L’epimisi envolta tot el múscul exteriorment, el perimisi envolta els fascicles, i l’endomisi envolta cada fibra muscular individual.", "El perimisi envolta l’epimisi i aquest s'uneix a l’endomisi."], correct: 2 },
+        { q: "Indica la relació correcta de descàrrega, descàrregues i freqüència de les unitats motores ràpides:", options: ["Les fibres ràpides (unitats motores grans) reben impulsos de forma puntual/discontinua a una alta freqüència de descàrrega.", "Les fibres lentes reben molts impulsos a alta freqüència constant de descàrrega.", "Les fibres lentes reben pocs impulsos a alta freqüència.", "Les fibres ràpides reben molts impulsos mantinguts a baixa freqüència."], correct: 0 },
+        { q: "Referent a la molècula i cap de la miosina sabem que...", options: ["És una proteïna totalment rígida sense capacitat de moviment axial.", "Té activitat enzimàtica pròpia i pot hidrolitzar l’ATP (Miosina-ATPasa) per obtenir energia mecànica.", "Es pot unir directament a la tropomiosina en repòs de forma natural.", "És una proteïna simple que està formada només per 2 cadenes lliures totals."], correct: 1 },
+        { q: "Senyala l'afirmació correcta sobre el canvi o plasticitat crònica del tipus de fibra muscular:", options: ["El tipus de fibra muscular pot arribar a modificar el seu perfil enzimàtic i funcional si es canvia crònicament el seu patró d’estimulació elèctrica.", "El tipus de fibra muscular és completament independent de la freqüència d’estimulació de la neurona.", "La proporció de tipus de fibres musculars no varia mai de cap manera al llarg de la vida.", "Una mateixa fibra muscular pot estar innervada per més d’una unitat motora diferent simultàniament."], correct: 0 },
+        { q: "Indica quina afirmació NO és correcta sobre els processos d'hipertròfia aguda o crònica:", options: ["La hipertròfia transitòria es dóna al cap d’unes hores d’haver acabat l’exercici de força i desapareix ràpidament.", "L’acumulació de líquid (edema) a l'espai intersticial és un dels causants de la hipertròfia transitòria.", "La hipertròfia crònica es manté a llarg termini gràcies a l'augment de proteïnes estructurals.", "La hipertròfia transitòria es caracteritza per un augment massiu i permanent del nombre de miofibril·les rígides."], correct: 3 },
+        { q: "Respecte al diagnòstic directe o determinació del percentatge del tipus de fibres d’un múscul en humans, ho podem fer mitjançant:", options: ["Mesurant exclusivament els nivells de carnosina lliure en orina.", "Mètodes directes i precisos com la biòpsia muscular seguida de tinció histoquímica o electroforesi.", "Mètodes directes funcionals de camp com el test de salts de Bosco de forma exacta.", "Cap mètode és capaç de mesurar-ho actualment."], correct: 1 },
+        { q: "Les fibres musculars ordenades de MÉS a MENYS capacitat oxidativa (metabolisme aeròbic) són de tipus:", options: ["I, IIa, IIx", "IIa, IIx, I", "IIa, I, IIx", "IIx, IIa, I"], correct: 0 },
+        { q: "Quines fibres musculars esquelètiques presenten de forma inherent una major potència absoluta i velocitat de contracció?", options: ["Les de tipus I.", "Les de tipus IIa.", "Les de tipus IIx (ràpides pures).", "Totes tenen exactament la mateixa potència absoluta per cm2."], correct: 2 },
+        { q: "L’increment net de força a les primeres 2-4 setmanes d’un període d’entrenament de força es deu principalment a:", options: ["A una millor sincronització, reclutament i adaptació del sistema nerviós (adaptacions neurals).", "A un increment massiu en el número de sarcòmers en sèrie.", "A una hipertròfia fibril·lar crònica gegant inicial.", "A una millor sincronització neuronal, junt amb una hipertròfia fibril·lar inicial dominant."], correct: 0 },
+        { q: "Com a resposta neuronal a l’entrenament crònic de resistència aeròbica de llarga durada:", options: ["La velocitat de conducció i la freqüència d’estimulació màxima de les unitats motores ràpides disminueixen o s'optimitzen per a l'eficiència.", "La velocitat de conducció i la freqüència d’estimulació augmenten de forma descontrolada.", "La velocitat de conducció augmenta i la freqüència d’estimulació disminueix dràsticament.", "El sistema nerviós deixa d'enviar impulsos coordinats."], correct: 0 },
+        { q: "Respecte a les transicions dels subtipus de fibres ràpides amb l’entrenament habitual de força o resistència, sabem que:", options: ["El canvi o transició més freqüent i demostrat entre fibres ràpides és de les fibres de tipus IIx cap a les fibres de tipus IIa.", "Les fibres musculars no poden patir cap mena de transició ni adaptació estructural.", "Amb entrenament de força a alta intensitat les fibres tipus IIx canvien directament a tipus I lentes.", "Amb entrenament de resistència les tipus I canvien a tipus IIx ràpides."], correct: 0 },
+        { q: "Indica quina és l'afirmació correcta sobre la disposició geomètrica dels sarcòmers en paral·lel o sèrie:", options: ["La producció de força i la velocitat de contracció és independent de la disposició dels sarcòmers.", "Dos sarcòmers disposats en paral·lel doblen la capacitat de fer força màxima en comparació amb dos sarcòmers en sèrie.", "Dos sarcòmers en sèrie doblen la força màxima que poden fer dos sarcòmers en paral·lel.", "La velocitat de contracció es divideix per dos si alineem els sarcòmers en sèrie."], correct: 1 },
+        { q: "En un entrenament de força avançat, una disminució de l’activitat elèctrica detectada per electromiografia (EMG) per aixecar una mateixa càrrega sub-màxima és deguda a:", options: ["Un menor reclutament de fibres musculars per fatiga central crònica.", "A que l'increment del diàmetre de les fibres (hipertròfia) fa que tinguin més força individual i no calgui activar tantes unitats motores per a la mateixa càrrega.", "A una major eficiència neuromuscular general en el reclutament de fibres musculars.", "No es dóna mai cap disminució en l’activitat elèctrica."], correct: 1 },
+        { q: "Indica quina afirmació NO és correcta respecte a quines fibres s'hipertrofien o no segons els llindars d'intensitat:", options: ["L’hipertrofia es deu tant a un augment del volum del sarcoplasma com a la quantitat de filaments d’actina i miosina.", "Treballant a molt baixa intensitat sense cap tipus de fatiga s’hipertrofien de forma massiva les fibres de tipus IIx.", "A alta intensitat s’hipertrofien de manera predominant les fibres de tipus II.", "En l’hipertrofia crònica també s'observa un augment adaptatiu del teixit connectiu de suport."], correct: 1 },
+        { q: "En una contracció de tipus isomètric pur (on el múscul manté la seva longitud exterior absolutament constant):", options: ["Els elements elàstics en paral·lel s’allarguen de forma dràstica.", "Els elements elàstics en sèrie (com els tendons) s’escurcen de cop.", "Els elements elàstics en paral·lel s’escurcen.", "Els components contràctils (sarcòmers) s'escurcen de forma interna a costa de l'allargament d'elements elàstics en sèrie."], correct: 3 },
+        { q: "Indica la relació correcta entre les proteïnes auxiliars o estructurals del sarcòmer i la seva funció:", options: ["Titina: uneix el disc Z amb els filaments d’actina d'una forma rígida.", "Nebulina: és una proteïna gegant que dóna estabilitat mecànica única a la miosina.", "L’obscurina: s'encarrega d'unir mecànicament el reticle sarcoplàsmic amb l'estructura general del sarcòmer.", "Totes són correctes."], correct: 2 },
+        { q: "Què passa exactament amb el metabolisme proteic a l'interior del múscul esquelètic durant la realització de l’esforç físic?", options: ["Disminueix tant la síntesi com la degradació de proteïna de forma transitòria.", "Augmenta tant la síntesi com la degradació de proteïna.", "Augmenta la síntesi i disminueix la degradació de proteïna al mateix temps.", "Disminueix la síntesi de noves proteïnes i augmenta de forma neta la degradació o proteòlisi."], correct: 3 },
+        { q: "En una neurona o fibra en estat de repòs absolut, quin sistema bioquímic manté actiu el potencial negatiu (-70mV)?", options: ["Els canals d’acetilcolina oberts de bat a bat.", "La bomba Ca2+ ATPasa mitocondrial.", "La bomba de Na+ - K+ ATPasa (treu 3 Na+ i fica 2 K+ amb despesa d'ATP) juntament amb els canals passius de K+.", "Els canals de Cl- dependents de voltatge."], correct: 2 },
+        { q: "La velocitat de contracció i la velocitat de relaxació mecànica d’una fibra muscular depenen directament i respectivament de:", options: ["De la velocitat en que el Calci surt o entra del reticle sarcoplàsmic de forma passiva.", "Del tipus de miosina-ATPasa (per a la contracció) i de la velocitat i quantitat de bombes SERCA / Calci-ATPasa (per a la relaxació) respectivament.", "Només de si el múscul té un major o menor nombre de sarcòmers en paral·lel.", "De si hi ha més o menys quantitat total de tropomiosina estructural."], correct: 1 },
+
+        // === BLOC TEMA 5-6 ===
+        { q: "La resposta de l'organisme a l’exercici està controlada de forma conjunta pel sistema nerviós i el sistema endocrí.", options: ["Veritat", "Fals"], correct: 0 },
+        { q: "El glucagó augmenta, mentre que la insulina disminueix (no augmenta) després d'un esforç poc intens i de llarga durada.", options: ["Veritat", "Fals"], correct: 0 },
+        { q: "Les catecolamines (adrenalina i noradrenalina) són segregades pel pàncrees.", options: ["Veritat", "Fals"], correct: 1 },
+        { q: "En una situació d'acidosi metabòlica severa (pH < 7,31), el ronyó respon augmentant la reabsorció de bicarbonat i disminuint la secreció d'ions H+.", options: ["Veritat", "Fals"], correct: 1 },
+        { q: "En el ronyó, l’aldosterona primer afavoreix l'absorció d'aigua i, com a conseqüència passiva, la de sodi.", options: ["Veritat", "Fals"], correct: 1 },
+        { q: "Tant el glucagó com la insulina augmenten de forma neta en sang després d'un exercici molt curt i de caràcter supramàxim intens.", options: ["Veritat", "Fals"], correct: 0 },
+        { q: "En la resposta de senyalització d'algunes hormones peptídiques, el calci intracel·lular és considerat un 2n missatger.", options: ["Veritat", "Fals"], correct: 0 },
+        { q: "La disminució del volum plasmàtic (hipovolèmia) és un dels senyals centrals per activar la sensació de set.", options: ["Veritat", "Fals"], correct: 0 },
+        { q: "El múscul esquelètic és un òrgan diana principal per a l'acció bioquímica directa del glucagó.", options: ["Veritat", "Fals"], correct: 1 },
+        { q: "La baixada de pH a l'organisme deguda a l’increment d’àcid làctic es pot compensar de forma immediata amb el sistema de bicarbonat.", options: ["Veritat", "Fals"], correct: 0 },
+        { q: "El pH de la sang es controla a mig/llarg termini per l'acció química de substàncies tamponadores fixes (proteïnes, fosfats).", options: ["Veritat", "Fals"], correct: 1 },
+        { q: "A la càpsula de Bowman del ronyó es produeix físicament la filtració de la sang per formar el filtrat glomerular inicial.", options: ["Veritat", "Fals"], correct: 0 },
+        { q: "Una de les funcions homeostàtiques essencials del ronyó és el de mantenir l'equilibri àcid-base a llarg termini.", options: ["Veritat", "Fals"], correct: 0 },
+        { q: "Quan fem exercici físic intens, el flux sanguini renal (renal flow) augmenta per a filtrar més ràpid.", options: ["Veritat", "Fals"], correct: 1 },
+        { q: "L’organisme, a través del metabolisme cel·lular habitual de repòs, forma de manera natural més bases que àcids.", options: ["Veritat", "Fals"], correct: 1 },
+        { q: "L’adrenalina activa de forma directa la producció d'insulina i disminueix la del glucagó.", options: ["Veritat", "Fals"], correct: 1 },
+        { q: "El sistema renina-angiotensina estimula de forma indirecta l’alliberació de l'hormona antidiürètica (ADH) per part de la neurohipòfisi.", options: ["Veritat", "Fals"], correct: 0 },
+        { q: "La insulina i el glucagó són hormones metabòliques completament antagòniques.", options: ["Veritat", "Fals"], correct: 0 },
+        { q: "La insulina activa la rutes de la glucòlisi tant en el fetge com en el múscul esquelètic.", options: ["Veritat", "Fals"], correct: 0 },
+        { q: "Les hormones esteroides (liposolubles) no poden travessar la membrana cel·lular lipidica per si mateixes.", options: ["Veritat", "Fals"], correct: 1 },
+        { q: "El glucagó activa la degradació del glicogen (glicogenòlisi) tant al fetge com al múscul esquelètic de forma directa.", options: ["Veritat", "Fals"], correct: 1 },
+        { q: "Les hormones peptídiques de caràcter hidròfil poden travessar directament la membrana cel·lular per difusió passiva.", options: ["Veritat", "Fals"], correct: 1 },
+        { q: "La concentració elevada de sodi i la hiperosmolalitat en sang estimulen la glàndula pituïtària (hipòfisi) en el procés de deshidratació.", options: ["Veritat", "Fals"], correct: 0 },
+        { q: "A la nansa de Henle ascendent de la nefrona es secreta de forma activa sodi cap a la llum del túbul excretor.", options: ["Veritat", "Fals"], correct: 1 },
+        { q: "L'adrenalina és una hormona de tipus liposoluble (esteroidea).", options: ["Veritat", "Fals"], correct: 1 },
+        { q: "A la nansa de Henle descendent es reabsorbeix aigua de forma passiva cap a l'interstici medul·lar.", options: ["Veritat", "Fals"], correct: 0 },
+        { q: "L’adrenalina afavoreix la lipòlisi i la sortida activa d’àcids grassos des del teixit adipós durant l'exercici.", options: ["Veritat", "Fals"], correct: 0 },
+        { q: "El múscul esquelètic conté receptors i és un òrgan diana directe per a l'acció de l'adrenalina.", options: ["Veritat", "Fals"], correct: 0 },
+        { q: "En el túbul contornejat distal de la nefrona, la reabsorció final d'aigua depèn estretament de les necessitats d'hidratació de l'organisme (via ADH).", options: ["Veritat", "Fals"], correct: 0 },
+        { q: "En una situació d'alcalosi (pH > 7,4), el ronyó respon disminuint la reabsorció de bicarbonat i augmentant la secreció d'ions H+.", options: ["Veritat", "Fals"], correct: 1 },
+        { q: "De les catecolamines sabem que el seu augment plasmàtic és molt més dependent de la durada que de la intensitat absoluta de l'exercici.", options: ["Veritat", "Fals"], correct: 1 },
+        { q: "La renina és un enzim renal que s'encarrega d'activar l’angiotensinogen sanguini transformant-lo en angiotensina I.", options: ["Veritat", "Fals"], correct: 0 },
+        { q: "El pH de la sang es controls a curt termini/immediat per l’alliberació o retenció de diòxid de carboni (CO2) mitjançant la funció de la respiració.", options: ["Veritat", "Fals"], correct: 0 },
+        { q: "De les catecolamines sabem que la hipòxia (falta d'oxigen) severe fa disminuir la seva concentració plasmàtica.", options: ["Veritat", "Fals"], correct: 1 },
+        { q: "Si durant un exercici de llarga durada ens deshidratem severament i l’hematòcrit puja fins al 60%, quina és la conseqüència mecànica?", options: ["Augmenta la capacitat de fer l’exercici degut a un major retorn de la sang venosa.", "Augmenta la capacitat de fer l’exercici degut a una major concentració de glòbuls vermells.", "Augmenta la capacitat de fer l’exercici degut a una major viscositat de la sang.", "Disminueix la capacitat de fer l’exercici degut a un menor flux sanguini (per excés de viscositat i resistència estructural)."], correct: 3 },
+        { q: "Quin dels següents paràmetres cardiovasculars és un senyal adaptatiu d’una bona capacitat de resistència aeròbica a l'entrenament?", options: ["Valors més alts de la freqüència cardíaca màxima absoluta.", "Valors més baixos de la freqüència cardíaca per a fer un mateix exercici de tipus submàxim.", "Valors més alts de pressió sanguínia en un exercici submàxim.", "Valors més baixos de VMC en un exercici submàxim."], correct: 1 },
+        { q: "En un exercici de llarga durada de tipus dinàmic (com córrer), les resistències perifèriques totals del sistema circulatori:", options: ["Incrementen moltíssim.", "Disminueixen (per vasodilatació local als músculs actius que treballen).", "Incrementen de forma lleugera.", "Es mantenen absolutament constants."], correct: 1 },
+        { q: "Quina d’aquestes respostes adaptatives cròniques a l’entrenament aeròbic NO es dóna a l'organisme d'un atleta de fons:", options: ["L’hematòcrit disminueix de forma relativa (anèmia del corredor/per hemodilució).", "Incrementa la producció total absoluta de glòbuls vermells.", "L’hematòcrit incrementa de forma absoluta sobrepassant de llarg els límits segurs de viscositat.", "Augmenta de forma molt significativa el volum plasmàtic d'aigua."], correct: 2 },
+        { q: "Durant la fase de sístole ventricular mecànica coordinada del cor:", options: ["Primer es contrau completament la part esquerra del cor i després la dreta.", "Els dos ventricles es contrauen pràcticament de manera simultània per coordinació elèctrica.", "El ventricle esquerre es contrau notablement una mica abans del dret.", "El ventricle dret es contrau notablement abans de l’esquerre."], correct: 1 },
+        { q: "Respecte a la pressió sanguínia en esforç submàxim després d’un bon període d’entrenament crònic de resistència:", options: ["La pressió sistòlica augmenta i la diastòlica disminueix.", "La pressió sistòlica i diastòlica s’incrementen alhora.", "La pressió sistòlica disminueix i la diastòlica augmenta.", "Tant la pressió sistòlica com la diastòlica tendiran a disminuir o mantenir-se clarament més baixes per a una mateixa càrrega."], correct: 3 },
+        { q: "El sistema nerviós simpàtic participa activament en la regulació vascular realitzant durant l'esforç:", options: ["Vasodilatació general de les venes i la inactivation del nodul sinusal del cor.", "Vasoconstricció venosa (afavorint el retorn venós) i provoca l’increment de la freqüència cardíaca central.", "Vasoconstricció de les venes i la disminució immediata de la freqüència cardíaca.", "Vasodilatació de les venes i un augment en la força de contracció del cor."], correct: 1 },
+        { q: "Segons el principi o equació de Fick, quins factors determinen de forma directa les limitacions perifèriques purament musculars del consum d’O2 (VO2)?", options: ["La diferència arteriovenosa d’O2 (capacitat d'extracció del teixit muscular).", "El volum sistòlic central del cor.", "El cabal cardíac total (Q).", "La diferència alvèol-capil·lar pulmonar d’O2."], correct: 0 },
+        { q: "Les variacions a l'alça del volum sistòlic provocades per l’entrenament crònic de resistència:", options: ["No es manifesten en el repòs, però sí en exercicis submàxims i en els màxims.", "Es manifesten en el repòs i en exercicis submàxims, però no en els exercicis màxims.", "Es manifesten clarament tant en el repòs, com en exercicis de tipus submàxim i en exercicis màxims.", "Es manifesten en el repòs i en exercicis màxims, fer exercicis submàxims no."], correct: 2 },
+        { q: "A una freqüència cardíaca inicial d'uns 120 batecs/minut durant l'inici d'un esforç progressiu:", options: ["El sistema nerviós simpàtic està actuant ja al seu màxim absolut.", "L’acetilcolina està estimulant directament el cor.", "Es dona principalment per la retirada activa del to parasimpàtic (vagal) i inici de l'estímul simpàtic/adrenalina.", "El sistema nerviós parasimpàtic està actuant al seu màxim."], correct: 2 },
+        { q: "En el fenomen conegut com a drift cardiovascular (exercici prolongat sota condicions de calor):", options: ["El volum sistòlic disminueix progressivament i la freqüència cardíaca augmenta compensatòriament per a mantenir el cabal.", "El volum sistòlic i la freqüència cardíaca disminueixen a la vegada.", "El volum sistòlic i la freqüència cardíaca augmenten alhora de forma perillosa.", "El volum sistòlic augmenta i la freqüència cardíaca disminueix de forma lineal."], correct: 0 },
+        { q: "En un Electrocardiograma (ECG), el complex d'ones QRS es correspon a nivell mecànic i elèctric de forma exacta amb:", options: ["La despolarització ventricular (inici de la sístole ventricular).", "La repolarització ventricular activa de les parets.", "La despolarització de les dues aurícules superiors.", "La repolarització de les aurícules."], correct: 0 },
+        { q: "Indica quin esdeveniment mecànic de vàlvules obre pas formal a la sístole ventricular al cor:", options: ["Quan es tanca la vàlvula mitral (i tricúspide) i s’obre de cop la vàlvula aòrtica (i pulmonar).", "Quan es tanquen alhora la vàlvula mitral i la vàlvula aòrtica de forma fixa.", "Quan s’obren de cop la vàlvula mitral i la vàlvula aòrtica.", "Quan s’obre la vàlvula mitral i es tanca la vàlvula aòrtica."], correct: 0 },
+        { q: "Indica la resposta correcta sobre la histologia i l'estructura anatòmica de vasos i parets:", options: ["Les artèries tenen la túnica mitjana muscular més prima que les venes.", "Tant les venes com les artèries disposen d'una capa de teixit de múscul llis a la seva estructura.", "La circulació sanguínia macroscòpica és més lenta a les venes grans que als microcapil·lars.", "La pressió sanguínia mitjana és exactament la mateixa en la circulació pulmonar que en la sistèmica."], correct: 1 },
+        { q: "En el control extrínsec de tipus neuro-hormonal de l’activitat del cor:", options: ["El sistema simpàtic activa i accelera el cor mitjançant l'alliberació de noradrenalina/adrenalina.", "El sistema parasimpàtic activa les cavitats mitjançant l’acetilcolina.", "El sistema simpàtic inactiva el batec de forma contundent i el para.", "El sistema parasimpàtic accelera el cor mitjançant l'adrenalina."], correct: 0 },
+        { q: "Amb la funció renal i el filtrat de la nefrona eliminem normalment per l'orina productes residuals de tipus:", options: ["Urea i àcid úric producte del catabolisme, però en condicions de salut no s'elimina glucosa.", "Urea, àcid úric i grans quantitats de glucosa en condicions normals d'exercici.", "Exclusivament aigua destil·lada sense cap tipus de tòxic o ió mineral.", "Únicament glòbuls vermells vells."], correct: 0 },
+        { q: "La redistribució massiva del flux de sang cap al múscul actiu durant l’exercici s'aconsegueix gràcies a:", options: ["Una vasoconstricció generalitzada als teixits actius que estan treballant.", "Una vasoconstricció selectiva en els teixits esplàcnics i inactius (fetge, ronyons, sistema digestiu) juntament amb vasodilatació local mediada per metabòlits al múscul.", "Una vasodilatació sistèmica completa en tots els teixits inactius de l'organisme.", "Un bloqueig total del cor."], correct: 1 },
+        { q: "Referent als valors de l’hematòcrit (percentatge de cèl·lules) en atletes de resistència, sabem que:", options: ["És un valor matemàtic absolutament constant, no modificable per cap condició.", "En les fases inicials d’un període d’entrenament de resistència pot disminuir de forma relativa per augment del plasma (hemodilució de l'esportista).", "Valors propers al 55-60% de forma natural són totalment habituals en esportistes sans.", "Durant l'exercici agut sempre disminueix de forma immediata per pèrdua cel·lular."], correct: 1 },
+        { q: "El flux sanguini local d'un teixit muscular ve regulat intrínsecament per mecanismes de tipus:", options: ["No està regulat de cap manera a nivell local o intrínsec.", "Ve regulat exclusivament per mecanismes mecànics externs de compressió.", "Mecanismes de tipus metabòlic, miogènic i endotelial que provoquen vasoconstricció o vasodilatació local ajustada.", "L'acció única de la insulina circulant."], correct: 2 },
+        { q: "El consum màxim d’oxigen (VO2max) segons l'equació fonamental de Fick és igual a:", options: ["Volum Minut Cardíac (VMC o Q) x màxima diferència arteriovenosa d’oxigen.", "Fc màx x màxim volum sistòlic aïllat del ventricle.", "Fc màx x màxima diferència arteriovenosa d’oxigen.", "VMC x màxim volum sistòlic."], correct: 0 },
+        { q: "Durant un exercici d’intensitat progressiva, què diferencia de forma cardiovascular una persona entrenada d'una sedentària?", options: ["L’augment de la freqüència cardíaca a intensitats submàximes és molt més pronunciat i ràpid en una persona sedentària per manca d'adaptació.", "L’augment de la freqüència cardíaca és molt més pronunciat en una persona entrenada.", "La persona sedentària manté una freqüència cardíaca més baixa a qualsevol intensitat submàxima pel volum.", "Cap és correcta."], correct: 0 },
+        { q: "Quin d’aquests paràmetres de la mecànica circulatòria incrementa de forma pràcticament proporcional i lineal amb la intensitat del VO2max d'un exercici?", options: ["La pressió arterial diastòlica.", "El contingut total d’oxigen de la sang arterial fixa.", "La pressió arterial sistòlica (juntament amb el Cabal Cardíac Q).", "El contingut d’oxigen venós global."], correct: 2 },
+        { q: "El percentatge mitjà de plasma (part líquida de la sang) respecte al volum total de la mateixa és d'aproximadament el:", options: ["25%", "40%", "55%", "70%"], correct: 2 },
+        { q: "El glucagó és una hormona d'estructura química i naturalesa adaptada de tipus:", options: ["Una hormona lipídica esteroidea de l'escorça.", "Una hormona peptídica (feta de cadena d'aminoàcids) produïda per les cèl·lules alfa.", "Un àcid grassos lliure de cadena mitjana.", "Un nucleòtid d'alta energia citosòlic."], correct: 1 },
+        { q: "Degut a les adaptacions cròniques de l’entrenament de força de caràcter pur sobrecàrrega de pressió, el miocardi del ventricle pateix un:", options: ["Engrandiment o hipertròfia de tipus concèntric (augment del gruix de la paret sense gran augment de la cavitat).", "Engrandiment o hipertròfia de tipus excèntric (augment de la cavitat ventricular principal).", "Aprimament sever adaptatiu de les parets del ventricle esquerre.", "Cap resposta és correcta."], correct: 0 },
+        { q: "Quina d’aquestes afirmacions NO és certa sobre el Volum Minut Cardíac (VMC o Cabal Cardíac Q)?", options: ["És el producte de la freqüència cardíaca pel volum sistòlic (Q = FC x VS).", "Disminueix obligatòriament a mida que incrementa la diferència arteriovenosa d’oxigen a la perifèria.", "Incrementa de forma pràcticament lineal amb la intensitat de l’exercici.", "És el principal factor limitant central del consum màxim d’oxigen (VO2max)."], correct: 1 },
+        { q: "La nefrona és la unitat funcional, anatòmica i estructural bàsica de filtració del ronyó.", options: ["Veritat", "Fals"], correct: 0 },
+        { q: "El cortisol és una hormona glucocorticoide de l'escorça que activa la lipòlisi i la sortida d’àcids grassos del teixit adipós.", options: ["Veritat", "Fals"], correct: 0 },
+        { q: "Durant l’exercici, l’adrenalina juga un paper important en tots els mecanismes reguladors del flux vascular excepte en la:", options: ["Regulació extrínseca de tipus endocrí del flux sanguini.", "Regulació extrínseca de tipus neural del flux sanguini sistèmic.", "Regulació de tipus intrínsec o autoregulació metabòlica local tissular del flux sanguini.", "Regulació general de la bomba del cor."], correct: 2 },
+        { q: "Indica quina afirmació descriu correctament els canvis adaptatius del Volum Minut Cardíac (VMC) màxim en resposta a un entrenament de resistència:", options: ["El VMC augmenta significativament en el repòs absolut d'una forma mecànica.", "El VMC és marcadament més baix en un exercici de tipus submàxim.", "El VMC màxim augmenta de forma molt notable en un exercici d'intensitat màxima, assolint valors molt alts.", "El VMC no es modifica sota cap condició d'esforç ni entrenament."], correct: 2 },
+        { q: "Indica quina d'aquestes cèl·lules té un paper directe de control local secretant òxid nítric per a provocar vasodilatació endotelial:", options: ["Control endotelial del flux sanguini (les cèl·lules de l'endoteli interior vascular).", "Control miogènic pur de la paret muscular del vas.", "Control de tipus neuronal simpàtic per via del flux sanguini.", "Control metabòlic pur d'ions H+ acumulats."], correct: 0 },
+        { q: "Quina de les següents opcions NO és un mecanisme associat que incrementi el volum sistòlic crònic després d’un entrenament de resistència?", options: ["Increment de la cavitat i el volum del ventricle esquerre (hipertròfia excèntrica).", "Increment del temps de precàrrega per l'estat de bradicàrdia.", "Increment de la freqüència cardíaca (FC) tant en el repòs com en un exercici submàxim.", "Increment del volum plasmàtic total d'aigua (major retorn venós)."], correct: 2 },
+        { q: "Marca l'afirmació correcta respecte a la dinàmica de fluids i les resistències perifèriques durant el treball dinàmic:", options: ["L’hematòcrit és igual a: sang / volum corpuscular x 100 de forma exacta.", "Les artèries en situació de repòs acumulen les 2/3 parts del volum de la sang corporal.", "Durant les contraccions de tipus dinàmic de gran massa, les resistències perifèriques totals disminueixen per vasodilatació coordinada.", "El VMC afecta especialment a la pressió diastòlica i les resistències a la pressió sistòlica."], correct: 2 },
+        { q: "En un electrocardiograma (ECG), el segment o línia ST és clau per veure l'estat del miocardi i es correspon exactament amb:", options: ["El final de la despolarització ventricular i l'inici de la repolarització dels ventricles.", "La despolarització de les dues aurícules de forma neta i superior.", "La repolarització de les aurícules al nodul.", "El pic màxim de pressió arterial sistòlica exterior."], correct: 0 },
+
+        // === BLOC TEMA 7 ===
+        { q: "Respecte al transport d'oxigen ($O_2$) a la sang, assenyala l'afirmació correcta sobre percentatges i unions:", options: ["L’Hb que porta l'oxigen rep el nom de deoxihemoglobina.", "Un 2% de l'oxigen es transporta unit a la Hb, mentre que un 98% està dissolt a la sang.", "Un 98% de l'oxigen es transporta unit a la Hb (oxihemoglobina), mentre que un 2% està dissolt lliurement al plasma.", "La quantitat d’oxigen que transporta la sang és totalment independent de la quantitat d’Hb que hi hagi."], correct: 2 },
+        { q: "Com tendeix a ser la capacitat de difusió pulmonar dels individus entrenats en resistència en comparació amb els subjectes no entrenats?", options: ["Els individus entrenats tendeixen a presentar una capacitat de difusió, tant en repòs com durant l’exercici, superior als no entrenats.", "Els individus entrenats tendeixen a presentar una capacitat de difusió inferior en repòs i superior durant l’exercici.", "Els individus entrenats tendeixen a presentar una capacitat de difusió, tant en repòs com durant l’exercici, inferior als no entrenats.", "Els individus entrenats tendeixen a presentar una capacitat de difusió igual als no entrenats."], correct: 0 },
+        { q: "Respecte a la capacitat de difusió pulmonar a intensitats màximes d'exercici, sabem que:", options: ["És igual per a una mateixa intensitat si comparem una persona entrenada amb una sedentària.", "Si arribem a la màxima intensitat absolutament no varia en cap tipus de població o subjecte.", "A les persones entrenades es manté constant durant l’exercici, mentre que a les sedentàries augmenta.", "Si arribem a la màxima intensitat, és significativament més alta a les persones entrenades per canvis en la perfusió i superfície."], correct: 3 },
+        { q: "Indica quina d'aquestes definicions de volums i capacitats pulmonars és correcta de forma matemàtica respecte a la residual funcional:", options: ["La capacitat pulmonar és igual a la suma de la capacitat vital més el volum de reserva expiratori.", "La capacitat vital és igual a la suma del volum corrent, del volum de reserva expiratori i del volum residual.", "La capacitat residual funcional és igual a la suma del volum residual més el volum de reserva expiratori.", "Cap resposta és correcta."], correct: 2 },
+        { q: "Respecte a la histologia i resistència a la fatiga dels músculs respiratoris de l'esportista (com el diafragma):", options: ["Són molt resistents a la fatiga, compostos majoritàriament per fibres de tipus I (lentes d'alta capacitat oxidativa).", "Són sensibles a la fatiga, compostos majoritàriament per fibres de tipus IIx.", "Són de caràcter purament anaeròbic glicolític amb fibres de tipus II.", "Són molt resistents a la fatiga, compostos majoritàriament per fibres de tipus IIa."], correct: 0 },
+        { q: "Indica l'afirmació correcta respecte als factors físics o químics que modifiquen l'afinitat de la unió de l’oxigen amb l’hemoglobina ($Hb$):", options: ["Una disminució del pH (acidosi) facilita i augmenta de forma rígida l'afinitat de la unió de l’oxigen amb l’Hb.", "Un increment de la temperatura dificulta la unió de l’oxigen amb l’Hb (desplaça la corba a la dreta, facilitant el seu alliberament metabòlic al múscul).", "Un increment del pH dificulta la unió de l’oxigen amb l’Hb.", "Una disminució de la temperatura dificulta la unió de l’oxigen amb l’Hb."], correct: 1 },
+        { q: "Com a conseqüència de les adaptacions a l'entrenament de resistència, l’equivalent respiratori de l’oxigen ($VE/VO_2$) haurà ______ i el de $CO_2$ ($VE/VCO_2$) haurà ______ durant un exercici de tipus submàxim:", options: ["Incrementat, incrementat", "Incrementat, disminuït", "Disminuït, disminuït (indicant una major eficiència i menor hiperventilació compensatòria)", "Disminuït, incrementat"], correct: 2 },
+        { q: "Respecte al Quocient Respiratori / Quocient d'Intercanvi Respiratori ($R$) submàxim després d'un període d'entrenament aeròbic:", options: ["En un exercici màxim l’R és més alt ja que s’utilitzen més greixos.", "En un exercici submàxim i en el repòs l’R és més baix, ja que s'utilitzen de forma exclusiva els carbohidrats.", "En un exercici submàxim l’R és més baix (més proper a 0.7), ja que l'organisme entrenat té més capacitat d'oxidar greixos estalviant glicogen.", "En el repòs l’R és més alt ja que s'utilitzen més greixos."], correct: 2 },
+        { q: "Durant un exercici d'intensitat progressiva i incremental, quina és la dinàmica adaptativa del volum corrent ($VC$)?", options: ["La freqüència respiratòria augmenta exponencialment durant tot l’exercici de forma única.", "El volum corrent augmenta de forma proporcional durant tot l’exercici sense cap tipus de límit anatòmic.", "La capacitat vital augmenta proporcionalment al llarg de la prova.", "El volum corrent augmenta inicialment de forma lineal i després s’estabilitza (assoleix un altiplà), augmentant llavors la ventilació a expenses de la freqüència respiratòria."], correct: 3 },
+        { q: "Indica la resposta correcta respecte a les lleis dels gasos i la pressió diferencial a la membrana alveolocapil·lar:", options: ["En els alvèols la Pp de $CO_2$ és exactament igual que l’existent a la sang venosa que arriba.", "L’$O_2$ té una capacitat de difusió 20 cops més alta que el $CO_2$.", "En la difusió pulmonar el factor motor i determinant principal és el gradient de pressió parcial (diferència de Pp) existent entre els gasos a banda i banda de la membrana.", "En els pulmons l’$O_2$ es difon cap a la sang ja que la Pp alveolar és més baixa que la de la sang venosa."], correct: 2 },
+        { q: "Indica quina afirmació NO es compleix o és totalment FALSA respecte a la freqüència respiratòria ($Fr$) de l'individu:", options: ["La Fr és més alta en nens i nenes que en persones adultes.", "La Fr en un exercici submàxim augmenta proporcionalment de forma indefinida fins al final.", "La Fr és més sensible directament al consum d’oxigen ($VO_2$) aïllat que a l’acumulació i expulsió del $CO_2$ i l'acidosi metabòlica.", "La Fr varia fisiològicament amb l'edat dels subjectes."], correct: 2 },
+        { q: "En avaluar els volums respiratoris estàndard, si un subjecte està assegut en repòs absolut i respira suaument de manera normal, quin volum està movent?", options: ["Volum corrent (o volum tidal)", "Volum residual", "Capacitat vital", "Capacitat pulmonar total"], correct: 0 },
+        { q: "Indica quina afirmació NO és correcta respecte al transport de diòxid de carboni ($CO_2$) per la sang arterial i venosa:", options: ["El $CO_2$ i l’$O_2$ s'uneixen exactament al mateix lloc de l’Hb (el ferro del grup Hemo) per a ser transportats competitivament.", "El 60-70% del $CO_2$ es transporta en forma d'ions bicarbonat ($HCO_3^-$) gràcies a l'anhidrasa carbònica.", "La carbaminohemoglobina és l’Hb que té unit el $CO_2$ a la seva part globina (aminoàcids).", "Un 7-10% del $CO_2$ es transporta dissolt físicament en el plasma."], correct: 0 },
+        { q: "En el gradient de pressió parcial de gasos, quina de les següents condicions de pressió es dóna per a permetre l'intercanvi correcte cap a la sang?", options: ["La $PO_2$ en els alvèols dels pulmons és més alta que la $PO_2$ a les artèries sistèmiques.", "La $PO_2$ a les venes és exactament igual que la $PO_2$ a les artèries.", "La $PO_2$ a les artèries és més baixa que la $PO_2$ a les venes de transport.", "La $PO_2$ en els teixits musculars perifèrics és més alta que la $PO_2$ a les artèries."], correct: 0 },
+        { q: "Què explica i descriu fisiològicament l’efecte Haldane respecte als gasos respiratoris?", options: ["Explica que a altes pressions de $CO_2$ l’Hb perdi afinitat per l’$O_2$.", "Explica que baixes pressions de $CO_2$ impedeixen completament la unió de l’$O_2$ a l’Hb.", "Explica que la corba de saturació de l’Hb es desplaci cap a l’esquerra de forma automàtica.", "Explica que l'oxigenació de la sang als pulmons (altes $PO_2$) disminueix l'afinitat de l'hemoglobina pel $CO_2$, facilitant-ne l'alliberació i expulsió."], correct: 3 },
+        { q: "Després d'un període d'entrenament aeròbic crònic de resistència, la ventilació pulmonar ($VE$) en un exercici submàxim haurà ______ , i la ventilació màxima en un exercici màxim haurà ______:", options: ["Incrementat, incrementat", "Disminuït, disminuït", "Disminuït (per major eficiència ventilatòria), incrementat (per major capacitat d'esforç màxim)", "Incrementat, disminuït"], correct: 2 },
+        { q: "Indica quina de les respostes NO s'ajusta o és tècnicament incorrecta respecte a la definició de Ventilació pulmonar ($VE$):", options: ["La VE s’estima a partir del producte de Fr x VC i s’expressa normalment en L/min.", "La VE s’estima a partir del producte de Fr x VC i s’expressa comunament en ml/min com a unitat de mesura estàndard de laboratori.", "La VE es pot denominar també Volum Minut Respiratori (VMR).", "La VE s'estima a partir del volum total d'aire que entra o surt dels pulmons cada minut."], correct: 1 },
+        { q: "Quan la diferència arterio-venosa d’oxigen ($diff \ A\text{-}V \ O_2$) incrementa en un atleta d'elit després d'un període d'entrenament, es deu principalment a:", options: ["Que augmenta de forma gegant la saturació d’oxigen arterial pura.", "Que la quantitat d’oxigen residual venós augmenta.", "Que incrementa la capacitat d’extracció i utilització de l'oxigen per part del teixit muscular (més mitocondris, capil·lars i mioglobina).", "Que augmenta exponencialment la $PO_2$ arterial."], correct: 2 },
+        { q: "En la regulació homeostàtica de la ventilació de l'esportista, indica quina opció NO és un mecanisme o paràmetre de control directe d'aquesta:", options: ["Està regulada directament pels canvis aguts del volum plasmàtic d'aigua de forma aïllada.", "Està regulada per mecanismes nerviosos o centres respiratoris de la medul·la i protuberància.", "Està regulada per quimioreceptors perifèrics (cossos carotidis i aòrtics) i centrals.", "Està regulada per mecanismes de feedback de receptors musculars (mecanoreceptors), cardíacs i de temperatura corporal."], correct: 0 },
+        { q: "Indica la relació correcta respecte a la saturació d'oxigen en els diferents vasos i cavitats sanguínies del cor:", options: ["La saturació d’oxigen de la sang venosa és normalment més alta que de la sang arterial.", "La saturació d’oxigen de la sang a l'aurícula esquerra és exactament la mateixa que la de la sang oxigenada que ve dels pulmons per les venes pulmonars.", "La saturació d’oxigen de la sang arterial és menor que la de la sang venosa.", "La saturació d’oxigen és constant i matemàticament igual en tot el torrent sanguini en repòs."], correct: 1 },
+        { q: "Respecte al paper fisiològic de la Hemoglobina ($Hb$) i la Mioglobina ($Mb$) intramuscular:", options: ["La Mb porta l’oxigen des dels pulmons als teixits i la Hb el distribueix per dins els teixits.", "La Hb porta l’oxigen pel torrent sanguini de la macrocirculació i la Mb actua com a magatzem i transportador d'oxigen a l'interior de la cèl·lula muscular fins al mitocondri.", "La Hb augmenta l’afinitat per l’oxigen quan la concentració local de diòxid de carboni és molt alta.", "La Hb augmenta l’afinitat per l’oxigen quan la pressió parcial d’oxigen és molt baixa."], correct: 1 },
+        { q: "Indica la resposta correcta respecte al Volum Minut Respiratori ($VMR$) o ventilació en la població infantil:", options: ["En nens i nenes és absolutament més baix en valors absoluts ja que tenen una capacitat i mida pulmonar menor.", "És exactament igual en homes i dones adults de qualsevol alçada o edat.", "És idèntic en nens que en adults en qualsevol tipus d'esforç esportiu.", "En adults el VMR es manté rígidament constant i inalterable al llarg de tota la vida sota qualsevol patologia."], correct: 0 },
+        { q: "En iniciar un exercici físic, la ventilació pulmonar incrementa immediatament de forma brusca i vertical (Fase 1). Això es deu principalment a:", options: ["Estímuls de tipus central (escorça cerebral motora) i reflexos dels músculs en moviment (mecanoreceptors i propiocepció).", "Estímuls centrals lligats exclusivament a un increment químic del potassi en sang.", "Estímuls purament perifèrics lligats a la caiguda extrema del pH arterial.", "Quimioreceptors centrals activats per un increment immediat del potassi extracel·lular."], correct: 0 },
+        { q: "Indica la resposta correcta sobre com s'incrementa el Volum Corrent ($VC$) durant el treball físic d'intensitat creixent:", options: ["El VC s'incrementa a expenses de l’increment proporcional del Volum Residual (VR).", "El VC s'incrementa a expenses de la disminució directa del Volum Residual (VR).", "El VC s’incrementa de forma aïllada independentment del VRI i del VRE del pulmó.", "El VC s'incrementa utilitzant l'aire disponible per la disminució adaptativa del Volum de Reserva Inspiratori (VRI) i del Volum de Reserva Expiratori (VRE)."], correct: 3 },
+        { q: "El Quocient d'Intercanvi Respiratori ($R$ o $QR$) mesurat a nivell de gasos de la boca és la relació matemàtica entre:", options: ["$VE / VCO_2$", "$VE / VO_2$", "$VO_2 / VCO_2$", "$VCO_2 / VO_2$ (Volum de $CO_2$ eliminat dividit pel Volum de $O_2$ consumit a la unitat de temps)."], correct: 3 },
+        { q: "Indica quina afirmació és correcta sobre el comportament químic del transport de gasos en l'esforç d'alta intensitat:", options: ["La major part de diòxid de carboni es transporta de forma lliure i dissolt a la sang.", "L'àcid làctic facilita la unió de l’oxigen a l’Hb de manera directa.", "L’Hb pot transportar simultàniament oxigen i diòxid de carboni (ja que s'uneixen a llocs completament diferents de la molècula).", "La saturació de l'Hb per l’oxigen augmenta fins al 100% en un exercici de màxima intensitat."], correct: 2 },
+        { q: "Pel que fa a la mecànica de la ventilació pulmonar i les pressions d'aire:", options: ["La inspiració és un procés passiu, mentre que la expiració normal de repòs és un procés actiu.", "L’aire entra als pulmons perquè en el procés d’inspiració (contracció activa del diafragma) augmenta el volum toràcic i disminueix la pressió intrapulmonar respecte a la pressió atmosfèrica exterior.", "A la inspiració es relaxa de forma completa el diafragma i els músculs intercostals.", "L’aire entra als pulmons exclusivament perquè la pressió atmosfèrica externa s'eleva artificialment durant l'exercici."], correct: 1 },
+        { q: "Després d'un correcte període d'entrenament aeròbic de resistència ben planificat, el llindar de lactat d'un atleta per a una mateixa intensitat absoluta de treball:", options: ["Es desplaçarà cap a intensitats o velocitats més baixes de cursa.", "Es desplaçarà cap a intensitats, potències o velocitats més altes (es retarda l'acumulació de lactat en sang).", "Es mantindrà exactament al mateix punt mil·limètric sense cap variació.", "Cap resposta és correcta."], correct: 1 },
+        { q: "Referent a la perfusió, flux de sang i ús de les diferents zones dels pulmons en repòs i en exercici:", options: ["En el repòs s’utilitzen 2/3 parts dels pulmons ja que la pressió sanguínia està estable.", "En el repòs s’utilitza 1/3 part dels pulmons ja que s’incrementa la pressió sanguínia.", "En l’exercici es recluten i s'utilitzen de forma òptima totes les zones del pulmó (especialment els vèrtexs superiors) gràcies a l'increment del cabal cardíac i de la pressió arterial pulmonar.", "En l’exercici s’utilitzen totes les parts dels pulmons encara que la pressió sanguínia no s’incrementi de cap manera."], correct: 2 },
+        { q: "Quan el volum minut respiratori ($VMR$) o ventilació incrementa de forma exponencial i abrupta a intensitats altes d'exercici (segon llindar / llindar de compensació respiratòria), es deu principalment a:", options: ["La necessitat biològica i aïllada de captar més oxigen exterior.", "La necessitat crítica d'eliminar el $CO_2$ addicional generat pel tamponament de l'acidosi làctica per a protegir i mantenir el pH sanguini.", "Un augment de l'oxigen pur circulant per les artèries.", "La necessitat de baixar de forma activa el pH sanguini global."], correct: 1 },
+        { q: "Què descriu i provoca fisiològicament l’efecte Bohr a la corba de l'hemoglobina?", options: ["Provoca una menor dissociació de l’$O_2$ de la Hb a nivell de capil·lars musculars.", "Provoca que la Hb es saturi completament amb pressions parcials d'oxigen molt menors.", "Està relacionat exclusivament amb la quantitat total de greix intramuscular disponible.", "Provoca un desplaçament de la corba de saturació de l’hemoglobina cap a la dreta degut a l'augment local d'H+ (caiguda de pH), $CO_2$ i temperatura, facilitant l'alliberació d'oxigen als teixits actius que treballen."], correct: 3 },
+        { q: "La ventilació pulmonar ($VE$) en el procés de recuperació immediata o EPOC després d’un exercici de certa intensitat:", options: ["Presenta una disminució inicial ràpida (component de retirada neural) seguida d'una disminució més lenta controlada metabòlicament per les variacions de pH, temperatura i pressions parcials de gasos respiratoris.", "Presenta una única fase instantània que torna a zero en menys d'un segon.", "No té cap tipus de control central o químic post-exercici a la sang.", "Presenta una fase única de caràcter purament lineal que pot durar dies."], correct: 0 },
+        { q: "Analitzant la corba de saturació d’oxigen respecte a la Hemoglobina ($Hb$) i la Mioglobina ($Mb$) del teixit muscular, sabem que:", options: ["La corba de la mioglobina està situada a la dreta de la de l’hemoglobina.", "La corba de l’hemoglobina està situada a la dreta de la de la mioglobina (el que significa que la Mb té una afinitat molt superior pel de l'$O_2$ i li capta l'oxigen a l'Hb al capil·lar local).", "La corba de l’hemoglobina és idèntica i superposada a la de la mioglobina.", "Les dues es desplacen exactament de la mateixa manera amb els canvis de pH."], correct: 1 },
+        { q: "Indica quina afirmació és CERTA respecte a les limitacions de transport i adaptacions del sistema respiratori sa a l’entrenament de resistència a nivell del mar:", options: ["La ventilació durant l’exercici màxim incrementa crònicament per sobre de les capacitats del sistema cardiovascular de forma obligatòria.", "El sistema respiratori pateix grans modificacions estructurals en la seva capacitat alveolar i de transport de gasos en subjectes sans.", "El sistema respiratori sa normalment no representa el factor limitant principal de la forma física o del $VO_2max$ en un individu sa a nivell del mar (el límit principal és de caràcter cardiovascular i d'entrega).", "El sistema respiratori es considera el coll d'ampolla principal del rendiment aeròbic de qualsevol esportista sa."], correct: 2 },
+        { q: "La regulació de la ventilació pulmonar durant la coneguda com a tercera fase (fase d'estat estable o estabilització en exercici aeròbic continuat moderat) depèn principalment de:", options: ["Els estimuladors de l'escorça motora de forma exclusiva i aïllada.", "Els quimioreceptors centrals i perifèrics (que detecten canvis constants de $PCO_2$, $PO_2$ i H+), juntament amb la influència tèrmica de la temperatura corporal.", "Únicament de receptors mecànics de tipus articular.", "Els quimioreceptors centrals i el potassi de forma aïllada."], correct: 1 },
+        { q: "Pel que fa al diòxid de carboni ($CO_2$) i l'hemoglobina, l'augment significatiu de la $PCO_2$ als teixits actius provoca immediatament:", options: ["Una disminució de l’afinitat de la Hb per l’oxigen, facilitant que aquest s'alliberi al múscul (Efecte Bohr).", "La $PCO_2$ als alvèols és estructuralment major que l’existent en els capil·lars venosos que arriben al pulmó.", "La concentració de $CO_2$ a la sang disminueix dràsticament a l'inici de l’exercici de força.", "El $CO_2$ es transporta en un 95% enganxat de forma directa al ferro del grup Hemo."], correct: 0 },
+        { q: "Referent al comportament dinàmic del flux sanguini i la ventilació als pulmons de l'atleta durant l’exercici físic d'alta intensitat:", options: ["Les resistències vasculars pulmonars s’incrementen enormement ja que augmenta moltíssim la pressió arterial pulmonar.", "La ventilació s’adapta a les demandes de l’exercici, mentre que el flux sanguini augmenta molt més de proporció.", "Tant la ventilació com el flux sanguini pulmonar s’ajusten de forma perfectament acoblada i coordinada per a optimitzar la relació ventilació/perfusió ($V/Q$) global.", "El flux sanguini s’adapta de forma aïllada a les demandes de l’exercici, mentre que la ventilació es manté invariable."], correct: 2 }
+    ];
+
+    // Variables de control de l'estat del test
+    let currentQuestions = [];
+    let score = 0;
+    let answeredCount = 0;
+    let userAnswers = [];
+
+    // Algorisme Fisher-Yates per a barrejar les preguntes i les opcions de forma realment aleatòria
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+    }
+
+    function prepareQuizData() {
+        // Copiem la base de dades original per a no destruir-la
+        let rawQuestions = JSON.parse(JSON.stringify(masterQuestions));
+        
+        // Barregem les preguntes de la bateria general
+        shuffleArray(rawQuestions);
+
+        // Barregem les opcions de cada pregunta internament per a evitar memoritzar posicions (A, B, C...)
+        rawQuestions.forEach(q => {
+            let originalCorrectText = q.options[q.correct];
+            shuffleArray(q.options);
+            q.correct = q.options.indexOf(originalCorrectText);
+        });
+
+        currentQuestions = rawQuestions;
+        userAnswers = new Array(currentQuestions.length).fill(null);
+    }
+
+    function initQuiz() {
+        const container = document.getElementById('quiz-container');
+        document.getElementById('total-count').innerText = currentQuestions.length;
+        container.innerHTML = '';
+
+        currentQuestions.forEach((qData, qIndex) => {
+            const card = document.createElement('div');
+            card.className = 'question-card';
+            card.id = `q-card-${qIndex}`;
+
+            const qText = document.createElement('div');
+            qText.className = 'question-text';
+            qText.innerHTML = `${qIndex + 1}. ${qData.q}`;
+            card.appendChild(qText);
+
+            const optionsList = document.createElement('ul');
+            optionsList.className = 'options-list';
+
+            qData.options.forEach((option, oIndex) => {
+                const li = document.createElement('li');
+                li.className = 'option-item';
+
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.id = `btn-${qIndex}-${oIndex}`;
+                btn.innerHTML = option;
+                btn.onclick = () => checkAnswer(qIndex, oIndex);
+
+                li.appendChild(btn);
+                optionsList.appendChild(li);
+            });
+
+            card.appendChild(optionsList);
+
+            const feedback = document.createElement('div');
+            feedback.className = 'feedback-message';
+            feedback.id = `feedback-${qIndex}`;
+            card.appendChild(feedback);
+
+            container.appendChild(card);
+        });
+    }
+
+    function checkAnswer(qIndex, selectedIndex) {
+        if (userAnswers[qIndex] !== null) return;
+
+        userAnswers[qIndex] = selectedIndex;
+        answeredCount++;
+
+        const qData = currentQuestions[qIndex];
+        const isCorrect = selectedIndex === qData.correct;
+        
+        qData.options.forEach((_, oIndex) => {
+            document.getElementById(`btn-${qIndex}-${oIndex}`).disabled = true;
+        });
+
+        const selectedBtn = document.getElementById(`btn-${qIndex}-${selectedIndex}`);
+        const correctBtn = document.getElementById(`btn-${qIndex}-${qData.correct}`);
+        const feedbackEl = document.getElementById('feedback-' + qIndex);
+
+        if (isCorrect) {
+            score++;
+            selectedBtn.classList.add('correct');
+            feedbackEl.innerHTML = "¡Correcte! Resposta encertada.";
+            feedbackEl.className = "feedback-message correct-msg";
+        } else {
+            selectedBtn.classList.add('incorrect');
+            correctBtn.classList.add('correct');
+            feedbackEl.innerHTML = `Incorrecte. La resposta correcta és: "${qData.options[qData.correct]}"`;
+            feedbackEl.className = "feedback-message incorrect-msg";
+        }
+
+        feedbackEl.style.display = "block";
+        updateScoreBoard();
+    }
+
+    function updateScoreBoard() {
+        document.getElementById('answered-count').innerText = answeredCount;
+        document.getElementById('score').innerText = score;
+        const percentage = Math.round((score / currentQuestions.length) * 100);
+        document.getElementById('percentage').innerText = percentage;
+    }
+
+    function resetQuiz() {
+        score = 0;
+        answeredCount = 0;
+        updateScoreBoard();
+        prepareQuizData();
+        initQuiz();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Execució al carregar la pàgina
+    window.onload = function() {
+        prepareQuizData();
+        initQuiz();
+    };
+</script>
+
+</body>
+</html>

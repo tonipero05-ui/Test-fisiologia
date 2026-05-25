@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactiu: Tema 7 Fisiologia del Sistema Respiratori</title>
+    <style>
+        :root {
+            --primary: #1a365d;
+            --primary-hover: #0f2347;
+            --bg: #f7fafc;
+            --card-bg: #ffffff;
+            --text: #2d3748;
+            --success: #48bb78;
+            --success-bg: #f0fff4;
+            --error: #f56565;
+            --error-bg: #fff5f5;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+            color: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        header h1 {
+            margin: 0 0 10px 0;
+            font-size: 2rem;
+        }
+
+        .score-board {
+            position: sticky;
+            top: 10px;
+            z-index: 100;
+            background: var(--card-bg);
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            border: 1px solid var(--border);
+        }
+
+        .score-box {
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .score-box span {
+            color: var(--primary);
+            font-size: 1.3rem;
+        }
+
+        .btn-reset {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+
+        .btn-reset:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .question-card {
+            background: var(--card-bg);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border: 1px solid var(--border);
+        }
+
+        .question-text {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .options-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .option-item {
+            margin-bottom: 10px;
+        }
+
+        .option-btn {
+            width: 100%;
+            text-align: left;
+            padding: 12px 15px;
+            background-color: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+
+        .option-btn:hover:not([disabled]) {
+            background-color: #edf2f7;
+            border-color: #cbd5e0;
+        }
+
+        .option-btn.correct {
+            background-color: var(--success-bg) !important;
+            border-color: var(--success) !important;
+            color: #22543d !important;
+            font-weight: bold;
+        }
+
+        .option-btn.incorrect {
+            background-color: var(--error-bg) !important;
+            border-color: var(--error) !important;
+            color: #742a2a !important;
+        }
+
+        .option-btn[disabled] {
+            cursor: not-allowed;
+            opacity: 0.8;
+        }
+
+        .feedback-message {
+            margin-top: 12px;
+            padding: 10px 15px;
+            border-radius: 6px;
+            font-weight: bold;
+            display: none;
+        }
+
+        .feedback-message.correct-msg {
+            background-color: var(--success-bg);
+            color: #22543d;
+            border-left: 4px solid var(--success);
+        }
+
+        .feedback-message.incorrect-msg {
+            background-color: var(--error-bg);
+            color: #742a2a;
+            border-left: 4px solid var(--error);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Tema 7: Fisiologia del Sistema Respiratori</h1>
+        <p>Formulari interactiu d'autoavaluació per a l'examen</p>
+    </header>
+
+    <div class="score-board">
+        <div class="score-box">
+            Preguntes contestades: <span id="answered-count">0</span> / <span id="total-count">0</span>
+        </div>
+        <div class="score-box">
+            Puntuació: <span id="score">0</span> (<span id="percentage">0</span>%)
+        </div>
+        <button class="btn-reset" onclick="resetQuiz()">Reiniciar Test</button>
+    </div>
+
+    <div id="quiz-container"></div>
+</div>
+
+<script>
+    const questions = [
+        {
+            q: "Respecte al transport d'oxigen ($O_2$) a la sang, assenyala l'afirmació correcta:",
+            options: [
+                "L’Hb que porta l'oxigen rep el nom de deoxihemoglobina.",
+                "Un 2% de l'oxigen es transporta unit a la Hb, mentre que un 98% està dissolt a la sang.",
+                "Un 98% de l'oxigen es transporta unit a la Hb (oxihemoglobina), mentre que un 2% està dissolt al plasma.",
+                "La quantitat d’oxigen que transporta la sang és totalment independent de la quantitat d’Hb que hi hagi."
+            ],
+            correct: 2
+        },
+        {
+            q: "Com tendeix a ser la capacitat de difusió pulmonar dels individus entrenats en comparació amb els no entrenats?",
+            options: [
+                "Els individus entrenats tendeixen a presentar una capacitat de difusió, tant en repòs com durant l’exercici, superior als no entrenats.",
+                "Els individus entrenats tendeixen a presentar una capacitat de difusió inferior en repòs i superior durant l’exercici.",
+                "Els individus entrenats tendeixen a presentar una capacitat de difusió, tant en repòs com durant l’exercici, inferior als no entrenats.",
+                "Els individus entrenats tendeixen a presentar una capacitat de difusió igual als no entrenats."
+            ],
+            correct: 0
+        },
+        {
+            q: "Respecte a la capacitat de difusió pulmonar a màxima intensitat d'exercici:",
+            options: [
+                "És igual per a una mateixa intensitat si comparem una persona entrenada amb una sedentària.",
+                "Si arribem a la màxima intensitat absolutament no varia en cap tipus de població.",
+                "A les persones entrenades es manté constant durant l’exercici, mentre que a les sedentàries augmenta.",
+                "Si arribem a la màxima intensitat, és significativament més alta a les persones entrenades."
+            ],
+            correct: 3
+        },
+        {
+            q: "Indica quina d'aquestes definicions de volums i capacitats pulmonars és correcta de forma matemàtica:",
+            options: [
+                "La capacitat pulmonar és igual a la suma de la capacitat vital més el volum de reserva expiratori.",
+                "La capacitat vital és igual a la suma del volum corrent, del volum de reserva expiratori i del volum residual.",
+                "La capacitat residual funcional és igual a la suma del volum residual més el volum de reserva expiratori.",
+                "Cap resposta és correcta."
+            ],
+            correct: 2
+        },
+        {
+            q: "Respecte a la histologia i tipus de fibres dels músculs respiratoris (com el diafragma) sabem que:",
+            options: [
+                "Són molt resistents a la fatiga, compostos majoritàriament per fibres de tipus I (lentes).",
+                "Són sensibles a la fatiga, compostos majoritàriament per fibres de tipus IIx.",
+                "Són de caràcter purament anaeròbic amb fibres de tipus II.",
+                "Són molt resistents a la fatiga, compostos majoritàriament per fibres de tipus IIa."
+            ],
+            correct: 0
+        },
+        {
+            q: "Indica l'afirmació correcta respecte als factors que afecten l’intercanvi i unió d’oxigen amb l’hemoglobina ($Hb$):",
+            options: [
+                "Una disminució del pH (acidosi) facilita i augmenta l'afinitat de la unió de l’oxigen amb l’Hb.",
+                "Un increment de la temperatura dificulta la unió de l’oxigen amb l’Hb (desplaça la corba a la dreta, facilitant l'alliberació al múscul).",
+                "Un increment del pH dificulta la unió de l’oxigen amb l’Hb.",
+                "Una disminució de la temperatura dificulta la unió de l’oxigen amb l’Hb."
+            ],
+            correct: 1
+        },
+        {
+            q: "Com a conseqüència de l'entrenament de resistència, l’equivalent respiratori de l’oxigen ($VE/VO_2$) haurà ______ i el de $CO_2$ ($VE/VCO_2$) haurà ______ durant un exercici submàxim (indicant major eficiència):",
+            options: [
+                "Incrementat, incrementat",
+                "Incrementat, disminuït",
+                "Disminuït, disminuït",
+                "Disminuït, incrementat"
+            ],
+            correct: 2
+        },
+        {
+            q: "Respecte al Quocient Respiratori / Quocient d'Intercanvi Respiratori ($R$) després d'un període d'entrenament aeròbic:",
+            options: [
+                "En un exercici màxim l’R és més alt ja que s’utilitzen més greixos.",
+                "En un exercici submàxim i en el repòs l’R és més baix, ja que s'utilitzen més carbohidrats.",
+                "En un exercici submàxim l’R és més baix (proper a 0.7), ja que l'organisme té més capacitat d'utilitzar els greixos com a substrat.",
+                "En el repòs l’R és més alt ja que s'utilitzen més greixos."
+            ],
+            correct: 2
+        },
+        {
+            q: "Durant un exercici d'intensitat progressiva, quina és la dinàmica del volum corrent ($VC$)?",
+            options: [
+                "La freqüència respiratòria augmenta exponencialment durant tot l’exercici de forma única.",
+                "El volum corrent augmenta de forma proporcional durant tot l’exercici sense límit.",
+                "La capacitat vital augmenta proporcionalment al llarg de la prova.",
+                "El volum corrent augmenta inicialment de forma lineal i després s’estabilitza (assoleix un altiplà), augmentant llavors la ventilació a expenses de la freqüència respiratòria."
+            ],
+            correct: 3
+        },
+        {
+            q: "Indica la resposta correcta respecte a les lleis dels gasos i la seva difusió al pulmó:",
+            options: [
+                "En els alvèols la Pp de $CO_2$ és exactament igual que l’existent a la sang venosa que arriba.",
+                "L’$O_2$ té una capacitat de difusió 20 cops més alta que el $CO_2$.",
+                "En la difusió pulmonar el factor motor més important és el gradient de pressió parcial (diferència de Pp) existent entre els gasos a banda i banda de la membrana.",
+                "En els pulmons l’$O_2$ es difon cap a la sang ja que la Pp alveolar és més baixa que la de la sang."
+            ],
+            correct: 2
+        },
+        {
+            q: "Indica quina afirmació NO es compleix o és FALSA respecte a la freqüència respiratòria ($Fr$):",
+            options: [
+                "La Fr és més alta en nens i nenes que en persones adultes.",
+                "La Fr en un exercici submàxim augmenta proporcionalment de forma indefinida.",
+                "La Fr és més sensible directament al consum d’oxigen ($VO_2$) aïllat que a l’acumulació i expulsió del $CO_2$ i l'acidosi.",
+                "La Fr varia fisiològicament amb l'edat."
+            ],
+            correct: 2
+        },
+        {
+            q: "En avaluar la capacitat pulmonar, si estàs assegut en repòs absolut i respires suaument de manera normal, quin volum estàs movent?",
+            options: ["Volum corrent (o volum tidal)", "Volum residual", "Capacitat vital", "Capacitat pulmonar total"],
+            correct: 0
+        },
+        {
+            q: "Indica quina afirmació NO és correcta respecte al transport de diòxid de carboni ($CO_2$) a la sang:",
+            options: [
+                "El $CO_2$ i l’$O_2$ s'uneixen exactament al mateix lloc de l’Hb (el grup Hemo) per a ser transportats competitivament.",
+                "El 60-70% del $CO_2$ es transporta en forma d'ions bicarbonat ($HCO_3^-$).",
+                "La carbaminohemoglobina és l’Hb que té unit el $CO_2$ a la seva part globina.",
+                "Un 7-10% del $CO_2$ es transporta dissolt físicament en el plasma."
+            ],
+            correct: 0
+        },
+        {
+            q: "En el gradient de pressió de gasos, quina de les següents condicions es dóna per a permetre l'intercanvi correcte?",
+            options: [
+                "La $PO_2$ en els alvèols dels pulmons és més alta que la $PO_2$ a les artèries sistèmiques.",
+                "La $PO_2$ a les venes és exactament igual que la $PO_2$ a les artèries.",
+                "La $PO_2$ a les artèries és més baixa que la $PO_2$ a les venes.",
+                "La $PO_2$ en els teixits musculars perifèrics és més alta que la $PO_2$ a les artèries."
+            ],
+            correct: 0
+        },
+        {
+            q: "Què explica fisiològicament l’efecte Haldane?",
+            options: [
+                "Explica que a altes pressions de $CO_2$ l’Hb perdi afinitat per l’$O_2$.",
+                "Explica que baixes pressions de $CO_2$ impedeixen completament la unió de l’$O_2$ a l’Hb.",
+                "Explica que la corba de saturació de l’Hb es desplaci cap a l’esquerra.",
+                "Explica que l'oxigenació de la sang als pulmons (altes $PO_2$) disminueix l'afinitat de l'hemoglobina pel $CO_2$, facilitant-ne l'expulsió."
+            ],
+            correct: 3
+        },
+        {
+            q: "Després d'un període d'entrenament aeròbic crònic, la ventilació pulmonar ($VE$) en un exercici submàxim haurà ______ (per major eficiència), i la ventilació màxima en un exercici màxim haurà ______:",
+            options: [
+                "Incrementat, incrementat",
+                "Disminuït, disminuït",
+                "Disminuït, incrementat",
+                "Incrementat, disminuït"
+            ],
+            correct: 2
+        },
+        {
+            q: "Indica quina de les respostes NO s'ajusta o és incorrecta respecte a la definició de Ventilació pulmonar ($VE$):",
+            options: [
+                "La VE s’estima a partir del producte de Fr x VC i s’expressa normalment en L/min.",
+                "La VE s’estima a partir del producte de Fr x VC i s’expressa comunament en ml/min com a unitat estàndard.",
+                "La VE es pot denominar també Volum Minut Respiratori (VMR).",
+                "La VE s'estima a partir del volum total d'aire que entra o surt dels pulmons cada minut."
+            ],
+            correct: 1
+        },
+        {
+            q: "Quan la diferència arterio-venosa d’oxigen ($diff \ A\text{-}V \ O_2$) incrementa en un atleta després d'un període d'entrenament, es deu principalment a:",
+            options: [
+                "Que augmenta de forma gegant la saturació d’oxigen arterial.",
+                "Que la quantitat d’oxigen residual venós augmenta.",
+                "Que incrementa la capacitat d’extracció i utilització de l'oxigen per part del teixit muscular (més mitocondris i mioglobina).",
+                "Que augmenta exponencialment la $PO_2$ arterial."
+            ],
+            correct: 2
+        },
+        {
+            q: "En la regulació homeostàtica de la ventilació, indica quina opció NO és un mecanisme de control directe d'aquesta:",
+            options: [
+                "Està regulada directament pels canvis aguts del volum plasmàtic d'aigua de forma aïllada.",
+                "Està regulada per mecanismes nerviosos o centres respiratoris de la medul·la i protuberància.",
+                "Està regulada per quimioreceptors perifèrics (cossos carotidis i aòrtics) i centrals.",
+                "Està regulada per mecanismes de feedback de receptors musculars (mecanoreceptors), cardíacs i de temperatura."
+            ],
+            correct: 0
+        },
+        {
+            q: "Indica la relació correcta respecte a la saturació d'oxigen en els diferents vasos sanguinis:",
+            options: [
+                "La saturació d’oxigen de la sang venosa és normalment més alta que de la sang arterial.",
+                "La saturació d’oxigen de la sang a l'aurícula esquerra és exactament la mateixa que la de la sang oxigenada que ve dels pulmons.",
+                "La saturació d’oxigen de la sang arterial és menor que la de la sang venosa.",
+                "La saturació d’oxigen és constant i matemàticament igual en tot el torrent sanguini en repòs."
+            ],
+            correct: 1
+        },
+        {
+            q: "Respecte al paper de la Hemoglobina ($Hb$) i la Mioglobina ($Mb$):",
+            options: [
+                "La Mb porta l’oxigen des dels pulmons als teixits i la Hb el distribueix per dins els teixits.",
+                "La Hb porta l’oxigen pel torrent sanguini sistèmic i la Mb actua com a magatzem i transportador d'oxigen a l'interior de la cèl·lula muscular.",
+                "La Hb augmenta l’afinitat per l’oxigen quan la concentració local de diòxid de carboni és molt alta.",
+                "La Hb augmenta l’afinitat per l’oxigen quan la pressió parcial d’oxigen és molt baixa."
+            ],
+            correct: 1
+        },
+        {
+            q: "Indica la resposta correcta respecte al Volum Minut Respiratori ($VMR$) o ventilació en diferents poblacions:",
+            options: [
+                "En nens i nenes és absolutament més baix en valors absoluts ja que tenen una capacitat i mida pulmonar menor.",
+                "És exactament igual en homes i dones adults de qualsevol alçada.",
+                "És idèntic en nens que en adults en qualsevol tipus d'esforç.",
+                "En adults el VMR es manté rígidament constant i inalterable al llarg de tota la vida."
+            ],
+            correct: 0
+        },
+        {
+            q: "En iniciar un exercici, la ventilació pulmonar incrementa immediatament de forma brusca (Fase 1). Això es deu principalment a:",
+            options: [
+                "Estímuls de tipus central (escorça cerebral) i reflexos dels músculs en moviment (mecanoreceptors).",
+                "Estímuls centrals lligats exclusivament a un increment químic del potassi en sang.",
+                "Estímuls purament perifèrics lligats a la caiguda extrema del pH.",
+                "Quimioreceptors centrals activats per un increment immediat del potassi extracel·lular."
+            ],
+            correct: 0
+        },
+        {
+            q: "Indica la resposta correcta sobre com s'incrementa el Volum Corrent ($VC$) durant el treball físic:",
+            options: [
+                "El VC s'incrementa a expenses de l’increment proporcional del Volum Residual (VR).",
+                "El VC s'incrementa a expenses de la disminució directa del Volum Residual (VR).",
+                "El VC s’incrementa de forma aïllada independentment del VRI i del VRE.",
+                "El VC s'incrementa utilitzant l'aire disponible per la disminució adaptativa del Volum de Reserva Inspiratori (VRI) i del Volum de Reserva Expiratori (VRE)."
+            ],
+            correct: 3
+        },
+        {
+            q: "El Quocient d'Intercanvi Respiratori ($R$ o $QR$) a nivell de gasos de la boca és la relació entre:",
+            options: [
+                "$VE / VCO_2$",
+                "$VE / VO_2$",
+                "$VO_2 / VCO_2$",
+                "$VCO_2 / VO_2$ (Volum de $CO_2$ eliminat dividit pel Volum de $O_2$ consumit)."
+            ],
+            correct: 3
+        },
+        {
+            q: "Indica quina afirmació és correcta sobre el comportament dels gasos durant l'esforç:",
+            options: [
+                "La major part de diòxid de carboni es transporta de forma lliure i dissolt a la sang.",
+                "L'àcid làctic facilita la unió de l’oxigen a l’Hb de manera directa.",
+                "L’Hb pot transportar simultàniament oxigen i diòxid de carboni (ja que s'uneixen a llocs diferents de la molècula).",
+                "La saturació de l'Hb per l’oxigen augmenta fins al 100% en un exercici de màxima intensitat."
+            ],
+            correct: 2
+        },
+        {
+            q: "Pel que fa a la mecànica de la ventilació pulmonar habitual:",
+            options: [
+                "La inspiració és un procés passiu, mentre que la expiració normal és un procés actiu.",
+                "L’aire entra als pulmons perquè en el procés d’inspiració (contracció del diafragma) augmenta el volum toràcic i disminueix la pressió intrapulmonar respecte a la pressió atmosfèrica.",
+                "A la inspiració es relaxa de forma completa el diafragma i els músculs intercostals.",
+                "L’aire entra als pulmons exclusivament perquè la pressió atmosfèrica externa s'eleva artificialment durant l'exercici."
+            ],
+            correct: 1
+        },
+        {
+            q: "Després d'un correcte període d'entrenament aeròbic de resistència, el llindar de lactat d'un atleta per a una mateixa intensitat de treball:",
+            options: [
+                "Es desplaçarà cap a intensitats o velocitats més baixes.",
+                "Es desplaçarà cap a intensitats o velocitats més altes (es retarda l'acumulació de lactat).",
+                "Es mantindrà exactament al mateix punt mil·limètric.",
+                "Cap resposta és correcta."
+            ],
+            correct: 1
+        },
+        {
+            q: "Referent a la perfusió i ús dels pulmons en repòs i en exercici:",
+            options: [
+                "En el repòs s’utilitzen 2/3 parts dels pulmons ja que la pressió sanguínia està estable.",
+                "En el repòs s’utilitza 1/3 part dels pulmons ja que s’incrementa la pressió sanguínia.",
+                "En l’exercici es recluten i s'utilitzen de forma òptima totes les zones del pulmó (especialment els vèrtexs superiors) gràcies a l'increment del cabal cardíac i de la pressió sanguínia.",
+                "En l’exercici s’utilitzen totes les parts dels pulmons encara que la pressió sanguínia no s’incrementi de cap manera."
+            ],
+            correct: 2
+        },
+        {
+            q: "Quan el volum minut respiratori ($VMR$) incrementa de forma exponencial i abrupta a intensitats altes d'exercici (segon llindar), es deu principalment a:",
+            options: [
+                "La necessitat biològica i aïllada de captar més oxigen.",
+                "La necessitat crítica d'eliminar el $CO_2$ addicional produït pel tamponament de l'acidosi làctica per mantenir el pH.",
+                "Un augment de l'oxigen pur circulant.",
+                "La necessitat de baixar de forma activa el pH sanguini."
+            ],
+            correct: 1
+        },
+        {
+            q: "Què descriu fisiològicament l’efecte Bohr?",
+            options: [
+                "Provoca una menor dissociació de l’$O_2$ de la Hb a nivell muscular.",
+                "Provoca que la Hb es saturi completament amb pressions parcials d'oxigen molt menors.",
+                "Està relacionat exclusivament amb la quantitat total de greix muscular disponible.",
+                "Provoca un desplaçament de la corba de saturació de l’hemoglobina cap a la dreta degut a l'augment d'H+ (caiguda de pH), $CO_2$ i temperatura, facilitant l'alliberació d'oxigen als teixits actius."
+            ],
+            correct: 3
+        },
+        {
+            q: "La ventilació pulmonar ($VE$) en el procés de recuperació immediata després d’un exercici de certa intensitat:",
+            options: [
+                "Presenta una disminució inicial ràpida (component neural) seguida d'una disminució més lenta controlada per les variacions de pH, temperatura i pressions parcials de gasos.",
+                "Presenta una única fase instantània que torna a zero en menys d'un segon.",
+                "No té cap tipus de control central o químic post-exercici.",
+                "Presenta una fase única de caràcter lineal que pot durar dies."
+            ],
+            correct: 0
+        },
+        {
+            q: "Analitzant la corba de saturació d’oxigen respecte a la Hemoglobina ($Hb$) i la Mioglobina ($Mb$), sabem que:",
+            options: [
+                "La corba de la mioglobina està situada a la dreta de la de l’hemoglobina.",
+                "La corba de l’hemoglobina està situada a la dreta de la de la mioglobina (el que significa que la Mb té més afinitat per l'$O_2$ i li pot treure a l'Hb al teixit).",
+                "La corba de l’hemoglobina és idèntica i superposada a la de la mioglobina.",
+                "Les dues es desplacen exactament de la mateixa manera amb el pH."
+            ],
+            correct: 1
+        },
+        {
+            q: "Indica quina afirmació és CERTES respecte a les limitacions i adaptacions del sistema respiratori a l’entrenament de resistència:",
+            options: [
+                "La ventilació durant l’exercici màxim incrementa crònicament per sobre de les capacitats del sistema cardiovascular de forma obligatòria.",
+                "El sistema respiratori pateix grans modificacions estructurals en la seva capacitat de transport de gasos en subjectes sans.",
+                "El sistema respiratori sa normalment no representa el factor limitant principal de la forma física o del $VO_2max$ en un individu sa a nivell del mar (el límit és el sistema cardiovascular).",
+                "El sistema respiratori es considera el coll d'ampolla principal del rendiment aeròbic de qualsevol esportista."
+            ],
+            correct: 2
+        },
+        {
+            q: "La regulació de la ventilació durant la tercera fase (fase d'estat estable o estabilització en exercici moderat-intens) depèn principalment de:",
+            options: [
+                "Els estimuladors de l'escorça motora de forma exclusiva.",
+                "Els quimioreceptors centrals i perifèrics (que detecten canvis de $PCO_2$, $PO_2$ i H+), juntament amb la influència de la temperatura corporal.",
+                "Únicament de receptors mecànics articulars.",
+                "Els quimioreceptors centrals i el potassi de forma aïllada."
+            ],
+            correct: 1
+        },
+        {
+            q: "Pel que fa al diòxid de carboni ($CO_2$) i l'hemoglobina, l'augment de la $PCO_2$ als teixits actius provoca:",
+            options: [
+                "Una disminució de l’afinitat de la Hb per l’oxigen, facilitant que aquest s'alliberi al múscul (Efecte Bohr).",
+                "La $PCO_2$ als alvèols és estructuralment major que l’existent en els capil·lars venosos que arriben al pulmó.",
+                "La concentració de $CO_2$ a la sang disminueix dràsticament a l'inici de l’exercici.",
+                "El $CO_2$ es transporta en un 95% enganxat al grup Hemo de l'hemoglobina."
+            ],
+            correct: 0
+        },
+        {
+            q: "Referent al comportament del flux sanguini i la ventilació als pulmons durant l’exercici físic:",
+            options: [
+                "Les resistències vasculars pulmonars s’incrementen enormement ja que augmenta moltíssim la pressió arterial pulmonar.",
+                "La ventilació s’adapta a les demandes de l’exercici, mentre que el flux sanguini augmenta molt més de proporció.",
+                "Tant la ventilació com el flux sanguini pulmonar s’ajusten de forma perfectament acoblada i coordinada per a optimitzar la relació ventilació/perfusió ($V/Q$).",
+                "El flux sanguini s’adapta de forma aïllada a les demandes de l’exercici, mentre que la ventilació es manté invariable."
+            ],
+            correct: 2
+        }
+    ];
+
+    let score = 0;
+    let answeredCount = 0;
+    let userAnswers = new Array(questions.length).fill(null);
+
+    function initQuiz() {
+        const container = document.getElementById('quiz-container');
+        document.getElementById('total-count').innerText = questions.length;
+        container.innerHTML = '';
+
+        questions.forEach((qData, qIndex) => {
+            const card = document.createElement('div');
+            card.className = 'question-card';
+            card.id = `q-card-${qIndex}`;
+
+            const qText = document.createElement('div');
+            qText.className = 'question-text';
+            qText.innerHTML = `${qIndex + 1}. ${qData.q}`;
+            card.appendChild(qText);
+
+            const optionsList = document.createElement('ul');
+            optionsList.className = 'options-list';
+
+            qData.options.forEach((option, oIndex) => {
+                const li = document.createElement('li');
+                li.className = 'option-item';
+
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.id = `btn-${qIndex}-${oIndex}`;
+                btn.innerHTML = option;
+                btn.onclick = () => checkAnswer(qIndex, oIndex);
+
+                li.appendChild(btn);
+                optionsList.appendChild(li);
+            });
+
+            card.appendChild(optionsList);
+
+            const feedback = document.createElement('div');
+            feedback.className = 'feedback-message';
+            feedback.id = `feedback-${qIndex}`;
+            card.appendChild(feedback);
+
+            container.appendChild(card);
+        });
+    }
+
+    function checkAnswer(qIndex, selectedIndex) {
+        if (userAnswers[qIndex] !== null) return;
+
+        userAnswers[qIndex] = selectedIndex;
+        answeredCount++;
+
+        const qData = questions[qIndex];
+        const isCorrect = selectedIndex === qData.correct;
+        
+        qData.options.forEach((_, oIndex) => {
+            document.getElementById(`btn-${qIndex}-${oIndex}`).disabled = true;
+        });
+
+        const selectedBtn = document.getElementById(`btn-${qIndex}-${selectedIndex}`);
+        const correctBtn = document.getElementById(`btn-${qIndex}-${qData.correct}`);
+        const feedbackEl = document.getElementById(`feedback-${qIndex}`);
+
+        if (isCorrect) {
+            score++;
+            selectedBtn.classList.add('correct');
+            feedbackEl.innerHTML = "¡Correcte! Resposta encertada.";
+            feedbackEl.className = "feedback-message correct-msg";
+        } else {
+            selectedBtn.classList.add('incorrect');
+            correctBtn.classList.add('correct');
+            feedbackEl.innerHTML = `Incorrecte. La resposta correcta és: "${qData.options[qData.correct]}"`;
+            feedbackEl.className = "feedback-message incorrect-msg";
+        }
+
+        feedbackEl.style.display = "block";
+        updateScoreBoard();
+    }
+
+    function updateScoreBoard() {
+        document.getElementById('answered-count').innerText = answeredCount;
+        document.getElementById('score').innerText = score;
+        const percentage = Math.round((score / questions.length) * 100);
+        document.getElementById('percentage').innerText = percentage;
+    }
+
+    function resetQuiz() {
+        score = 0;
+        answeredCount = 0;
+        userAnswers = new Array(questions.length).fill(null);
+        updateScoreBoard();
+        initQuiz();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    window.onload = initQuiz;
+</script>
+
+</body>
+</html>
